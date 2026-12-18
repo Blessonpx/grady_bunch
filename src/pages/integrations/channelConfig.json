@@ -1,0 +1,215 @@
+{
+  "channelData": {
+    "Advertising": {
+      "title": "Advertising",
+      "providers": [
+        {
+          "id": 11,
+          "name": "Facebook Ads",
+          "description": "Social media advertising",
+          "icon": "<FacebookIcon />",
+          "hasImage": "false",
+          "manageconnection": "false"
+        },
+        {
+          "id": 12,
+          "name": "Google Ads",
+          "description": "Search and display advertising",
+          "icon": "<GoogleIcon />",
+          "hasImage": "false",
+          "manageconnection": "false"
+        }
+      ]
+    },
+    "Data": {
+      "title": "Data",
+      "providers": [
+        {
+          "id": 13,
+          "name": "Databricks",
+          "description": "Connect to your Databricks lakehouse for bidirectional data sync",
+          "icon": "<CloudQueueIcon />",
+          "hasImage": "true",
+          "manageconnection": "false"
+        },
+        {
+          "id": 14,
+          "name": "Azure Data",
+          "description": "Integrate with Azure Data Factory, Synapse, or Blob Storage",
+          "icon": " <StorageIcon />",
+          "hasImage": "true",
+          "manageconnection": "false"
+        },
+        {
+          "id": 15,
+          "name": "AWS",
+          "description": "Connect to Redshift, S3, or Athena for data integration",
+          "icon": "<StorageOutlinedIcon />",
+          "hasImage": "true",
+          "manageconnection": "false"
+        },
+        {
+          "id": 16,
+          "name": "Snowflake",
+          "description": "Cloud data platform",
+          "icon": "<CloudIcon />",
+          "hasImage": "false",
+          "manageconnection": "false"
+        },
+        {
+          "id": 17,
+          "name": "Segment",
+          "description": "Customer data platform",
+          "icon": "<SmartDisplayIcon />",
+          "hasImage": "false",
+          "manageconnection": "false"
+        }
+      ]
+    },
+    "EMAIL": {
+      "title": "EMAIL",
+      "providers": [
+        {
+          "id": 9,
+          "name": "Karix",
+          "description": "Email API for developers",
+          "icon": "<ApiIcon />",
+          "hasImage": "false",
+          "manageconnection": "true"
+        },
+        {
+          "id": 20,
+          "name": "Netcore",
+          "description": "A leading global provider for cloud communication services.",
+          "icon": "<CloudIcon />",
+          "hasImage": "true",
+          "manageconnection": "false"
+        }
+      ]
+    },
+    "PN": {
+      "title": "PN",
+      "providers": [
+        {
+          "id": 18,
+          "name": "Firebase",
+          "description": "PN Sending Platform",
+          "icon": "<SmartDisplayIcon ",
+          "hasImage": "false",
+          "manageconnection": "false"
+        }
+      ]
+    },
+    "RCS": {
+      "title": "RCS",
+      "providers": [
+        {
+          "id": 10,
+          "name": "Google Business Messages",
+          "description": "RCS Business Messaging",
+          "icon": "<GoogleIcon />",
+          "hasImage": "false",
+          "manageconnection": "false"
+        },
+        {
+          "id": 23,
+          "name": "Karix",
+          "description": "RCS API for developers",
+          "icon": "<ApiIcon />",
+          "hasImage": "true",
+          "manageconnection": "true"
+        }
+      ]
+    },
+    "SMS": {
+      "title": "SMS",
+      "providers": [
+        {
+          "id": 1,
+          "name": "SMPP",
+          "description": "A leading global provider for cloud communication services.",
+          "icon": "<SmppLogo />",
+          "hasImage": "false",
+          "manageconnection": "false"
+        },
+        {
+          "id": 2,
+          "name": "Karix",
+          "description": "A leading global provider for cloud communication services.",
+          "icon": "<KarixLogo />",
+          "hasImage": "false",
+          "manageconnection": "true"
+        },
+        {
+          "id": 3,
+          "name": "ValueFirst",
+          "description": "Enterprise-grade messaging and communication platform.",
+          "icon": "<ApiIcon />",
+          "hasImage": "true",
+          "manageconnection": "true"
+        },
+        {
+          "id": 4,
+          "name": "Hutch",
+          "description": "Reliable communication solutions for enterprises.",
+          "icon": "<SyncIcon />",
+          "hasImage": "true",
+          "manageconnection": "true"
+        },
+        {
+          "id": 5,
+          "name": "ICS",
+          "description": "Reliable communication solutions for enterprises.",
+          "icon": "<AdsClickIcon />",
+          "hasImage": "true",
+          "manageconnection": "false"
+        },
+        {
+          "id": 21,
+          "name": "Pinnacle",
+          "description": "A leading global provider for cloud communication services.",
+          "icon": "<ApiIcon />",
+          "hasImage": "true",
+          "manageconnection": "false"
+        }
+      ]
+    },
+    "Whatsapp": {
+      "title": "Whatsapp",
+      "providers": [
+        {
+          "id": 6,
+          "name": "Karix",
+          "description": "WhatsApp Business API provider",
+          "icon": "<CheckIcon />",
+          "hasImage": "false",
+          "manageconnection": "true"
+        },
+        {
+          "id": 7,
+          "name": "ValueFirst",
+          "description": "Omnichannel messaging platform",
+          "icon": "<CloudIcon />",
+          "hasImage": "false",
+          "manageconnection": "true"
+        },
+        {
+          "id": 8,
+          "name": "Yenasys",
+          "description": "Email delivery service",
+          "icon": "<CloudIcon />",
+          "hasImage": "false",
+          "manageconnection": "false"
+        },
+        {
+          "id": 22,
+          "name": "Insider",
+          "description": "Reliable communication solutions for enterprises.",
+          "icon": "<ApiIcon />",
+          "hasImage": "true",
+          "manageconnection": "false"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+    "Netcore": "#64b4c1",
+    "Karix": "#509a7c",
+    "ValueFirst": "#9b6d8f",
+    "Gupshup": "#ef8c53",
+    "ICS": "#D5C082",
+    "Twilio": "#64b4c1",
+    "MessageBird": "#509a7c",
+    "SendGrid": "#9b6d8f",
+    "Mailgun": "#ef8c53",
+    "Google Business Messages": "#D5C082",
+    "Facebook Ads": "#64b4c1",
+    "Google Ads": "#035632",
+    "Databricks": "#ef8c53",
+    "Azure Data": "#367b86",
+    "AWS": "#9b6d8f",
+    "Snowflake": "#acd4c4",
+    "Segment": "#D5C082",
+    "Firebase": "#ffa726",
+    "default": "#64b4c1"
+}

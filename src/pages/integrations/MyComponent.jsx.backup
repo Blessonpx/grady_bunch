@@ -1,0 +1,163 @@
+import React, { useState, useRef, useEffect } from 'react';
+
+import { useNavigate, useLocation } from 'react-router-dom';
+
+import { ApiUrl, fetchData } from '../../apiConfig';
+
+
+
+import {
+    Box,
+    Typography,
+    Card,
+    CardContent,
+    Button,
+    TextField,
+    Stack
+} from '@mui/material';
+
+import { Search as SearchIcon } from '../solusIcons';
+import { Add as AddIcon } from '../solusIcons';
+import { Check as CheckIcon } from '../solusIcons';
+import { Cloud as CloudIcon } from '../solusIcons';
+import { Security as SecurityIcon } from '../solusIcons';
+import { Api as ApiIcon } from '../solusIcons';
+import { Sync as SyncIcon } from '../solusIcons';
+import { AdsClick as AdsClickIcon } from '../solusIcons';
+import { Google as GoogleIcon } from '../solusIcons';
+import { Facebook as FacebookIcon } from '../solusIcons';
+import { SmartDisplay as SmartDisplayIcon } from '../solusIcons';
+import { Storage as StorageIcon } from '../solusIcons';
+import { StorageOutlined as StorageOutlinedIcon } from '../solusIcons';
+import { CloudQueue as CloudQueueIcon } from '../solusIcons';
+import { ShowChart as ShowChartIcon } from '../solusIcons';
+import { MouseOutlined as MouseOutlinedIcon } from '../solusIcons';
+
+export default function MyComponent() {
+
+    const [name, setName] = useState('');
+    const navigate = useNavigate();
+    const location = useLocation();
+
+    useEffect(() => {
+    	fetchData(`${ApiUrl}/api/test`)
+        	.then(data => console.log(data))
+        	.catch(error => console.error(error));
+    }, []);
+
+    return (
+        // Main Hub View
+        <Box sx={{ 
+        display: 'flex',
+        backgroundColor: 'var(--solus-screen-bg, #f5f5f5)',
+        minHeight: '100vh',
+        padding: 3,
+        textAlign: 'left',
+        fontFamily: "'Inter', 'sans-serif'",
+        }}>
+
+            {/* Main Content Box */}
+            <Box sx={{
+                flexGrow: 1,
+                backgroundColor: 'white',
+                borderRadius: '10px',
+                padding: 3,
+                marginLeft: 5,
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+                textAlign: 'left',
+                fontFamily: "'Inter', 'sans-serif'",
+            }}>
+                {/* Header */}
+                <Box sx={{ mb: 3 }}>
+                <Typography 
+                    variant="h5" 
+                    sx={{ 
+                    fontWeight: 700, 
+                    color: '#000000',
+                    fontSize: '20px',
+                    mb: 0.5
+                    }}
+                >
+                    Integrations Hub
+                </Typography>
+                <Typography 
+                    variant="body2" 
+                    sx={{ 
+                    color: '#808080',
+                    fontSize: '14px'
+                    }}
+                >
+                    Manage your integrations across communication channels, advertising platforms, and data connectors. Select a tab below to get started.
+                </Typography>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 2 }}>
+                    <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<ShowChartIcon sx={{ fontSize: 18 }} />}
+                    onClick={() => navigate('/intgRealTime')}
+                    sx={{
+                        textTransform: 'none',
+                        borderColor: '#64b4c1',
+                        color: '#64b4c1',
+                        fontSize: '13px',
+                        '&:hover': { borderColor: '#509a7c', backgroundColor: 'rgba(100, 180, 193, 0.08)' },
+                    }}
+                    >
+                    Delivery analytics (real time)
+                    </Button>
+                    <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<MouseOutlinedIcon sx={{ fontSize: 18 }} />}
+                    onClick={() => navigate('/intgOnlineActivity')}
+                    sx={{
+                        textTransform: 'none',
+                        borderColor: '#64b4c1',
+                        color: '#64b4c1',
+                        fontSize: '13px',
+                        '&:hover': { borderColor: '#509a7c', backgroundColor: 'rgba(100, 180, 193, 0.08)' },
+                    }}
+                    >
+                    Online activity (real time)
+                    </Button>
+                </Box>
+                </Box>
+                
+            </Box>
+            {/* <Card sx={{ maxWidth: 500 }}>
+                <CardContent>
+                    <Stack spacing={2}>
+
+                        <Typography variant="h5">
+                            React Application
+                        </Typography>
+
+                        <TextField
+                            label="Enter Name"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                        />
+
+                        <Button
+                            variant="contained"
+                            onClick={() => navigate('/test')}
+                        >
+                            Navigate
+                        </Button>
+
+                        <Typography>
+                            Name: {name}
+                        </Typography>
+
+                        <Typography>
+                            Current Path: {location.pathname}
+                        </Typography>
+
+                    </Stack>
+                </CardContent>
+            </Card> */}
+        </Box>
+    );
+}
