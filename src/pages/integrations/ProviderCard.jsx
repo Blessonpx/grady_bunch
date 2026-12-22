@@ -15,10 +15,13 @@ import {
     Cloud as CloudIcon
 } from '../solusIcons';
 
+import { useNavigate } from 'react-router-dom';
 import styles from './ProviderCard.styles';
 import providerColors from './providerColors.json';
 
-export default function ProviderCard({ provider }) {
+export default function ProviderCard({ provider, channel }) {
+
+    const navigate = useNavigate();
 
     const cardColor =
         providerColors[provider.name] || providerColors.default;
@@ -113,6 +116,9 @@ export default function ProviderCard({ provider }) {
                     variant="outlined"
                     fullWidth
                     sx={styles.manageButton(cardColor)}
+                    onClick={() => navigate('/manage-connection', {
+                        state: { provider: provider.name, channel }
+                    })}
                 >
                     Manage Connection
                 </Button>

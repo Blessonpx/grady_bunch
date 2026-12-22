@@ -128,7 +128,7 @@ return (
                             key={provider.id}
                             size={{ xs: 12, md: 6, lg: 4 }}
                         >
-                            <ProviderCard provider={provider} />
+                            <ProviderCard provider={provider} channel={activeChannel} />
                         </Grid>
                     ))}
                 </Grid>
