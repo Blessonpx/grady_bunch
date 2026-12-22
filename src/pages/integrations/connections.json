@@ -1,0 +1,10 @@
+[
+  { "id": 1, "channel": "SMS", "provider": "Karix", "configName": "Karix - Transactional US", "accountId": "ACC-001", "status": "connected", "date": "Jan 10, 2026" },
+  { "id": 2, "channel": "SMS", "provider": "Karix", "configName": "Karix - Promotional", "accountId": "ACC-002", "status": "pending", "date": "Jan 12, 2026" },
+  { "id": 3, "channel": "SMS", "provider": "ValueFirst", "configName": "ValueFirst - Promotional", "accountId": "VF-12345", "status": "pending", "date": "Jan 5, 2026" },
+  { "id": 4, "channel": "SMS", "provider": "Hutch", "configName": "Hutch - Transactional", "accountId": "HT-7788", "status": "connected", "date": "Jan 3, 2026" },
+  { "id": 5, "channel": "Whatsapp", "provider": "Karix", "configName": "Karix - WhatsApp Production", "accountId": "KWA-4521", "status": "connected", "date": "Jan 8, 2026" },
+  { "id": 6, "channel": "Whatsapp", "provider": "ValueFirst", "configName": "ValueFirst - WhatsApp", "accountId": "VFW-9001", "status": "connected", "date": "Dec 30, 2025" },
+  { "id": 7, "channel": "EMAIL", "provider": "Karix", "configName": "Karix - Email Transactional", "accountId": "KEM-3344", "status": "connected", "date": "Jan 2, 2026" },
+  { "id": 8, "channel": "RCS", "provider": "Karix", "configName": "Karix - RCS Production", "accountId": "KRCS-123", "status": "connected", "date": "Dec 28, 2025" }
+]

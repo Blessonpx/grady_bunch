@@ -1,0 +1,94 @@
+{
+  "default": {
+    "description": "Configure your {provider} integration for {channel}.",
+    "info": "Make sure you have the necessary permissions and API access enabled in your {provider} account.",
+    "fields": [
+      { "name": "configName", "label": "Configuration Name", "type": "text", "required": true, "placeholder": "e.g., {provider} - Production", "helperText": "A unique name to help you identify this connection later." },
+      { "name": "accountId", "label": "Account ID", "type": "text", "required": true, "placeholder": "Enter your Account ID", "helperText": "Find this in your Dashboard under API Settings." },
+      { "name": "authToken", "label": "Auth Token", "type": "password", "required": true, "placeholder": "Enter your Auth Token", "helperText": "Your secret token. Keep this secure." }
+    ]
+  },
+
+  "Karix": {
+    "SMS": {
+      "description": "Enter your Karix API credentials. You can find these in your Karix developer dashboard.",
+      "info": "Make sure you have the necessary permissions and API access enabled in your Karix account.",
+      "fields": [
+        { "name": "configName", "label": "Configuration Name", "type": "text", "required": true, "placeholder": "e.g., Karix - Transactional US", "helperText": "A unique name to help you identify this connection later." },
+        { "name": "accountId", "label": "Account ID", "type": "text", "required": true, "placeholder": "Enter your Account ID", "helperText": "Find this in your Dashboard under API Settings." },
+        { "name": "authToken", "label": "Auth Token", "type": "password", "required": true, "placeholder": "Enter your Auth Token", "helperText": "Your secret token. Keep this secure." },
+        { "name": "senderId", "label": "Default Sender ID", "type": "text", "placeholder": "e.g., MYBRAND", "helperText": "The default sender name or number for your SMS campaigns." },
+        { "name": "route", "label": "Route", "type": "select", "required": true, "defaultValue": "transactional",
+          "options": [
+            { "value": "transactional", "label": "Transactional" },
+            { "value": "promotional", "label": "Promotional" },
+            { "value": "otp", "label": "OTP" }
+          ]
+        }
+      ]
+    },
+    "Whatsapp": {
+      "description": "Connect your Karix WhatsApp Business account.",
+      "info": "Your WhatsApp Business number must be approved by Meta before messages can be sent.",
+      "fields": [
+        { "name": "configName", "label": "Configuration Name", "type": "text", "required": true, "placeholder": "e.g., Karix - WhatsApp Production", "helperText": "A unique name to help you identify this connection later." },
+        { "name": "accountId", "label": "Account ID", "type": "text", "required": true, "placeholder": "Enter your Account ID" },
+        { "name": "apiKey", "label": "API Key", "type": "password", "required": true, "placeholder": "Enter your API Key", "helperText": "Your secret key. Keep this secure." },
+        { "name": "wabaNumber", "label": "WhatsApp Business Number", "type": "text", "required": true, "placeholder": "e.g., +14155550123", "helperText": "Include the country code." },
+        { "name": "webhookUrl", "label": "Webhook URL", "type": "text", "placeholder": "https://example.com/webhooks/whatsapp", "helperText": "Where delivery reports and replies are sent." }
+      ]
+    },
+    "EMAIL": {
+      "description": "Configure Karix as your email delivery provider.",
+      "info": "Verify your sending domain in Karix before sending campaigns.",
+      "fields": [
+        { "name": "configName", "label": "Configuration Name", "type": "text", "required": true, "placeholder": "e.g., Karix - Email Transactional" },
+        { "name": "apiKey", "label": "API Key", "type": "password", "required": true, "placeholder": "Enter your API Key" },
+        { "name": "fromEmail", "label": "From Email", "type": "email", "required": true, "placeholder": "noreply@yourdomain.com" },
+        { "name": "fromName", "label": "From Name", "type": "text", "placeholder": "e.g., My Brand" },
+        { "name": "trackOpens", "label": "Track email opens", "type": "checkbox", "defaultValue": true }
+      ]
+    },
+    "RCS": {
+      "description": "Connect your Karix RCS Business Messaging agent.",
+      "fields": [
+        { "name": "configName", "label": "Configuration Name", "type": "text", "required": true, "placeholder": "e.g., Karix - RCS Production" },
+        { "name": "agentId", "label": "RCS Agent ID", "type": "text", "required": true, "placeholder": "Enter your Agent ID" },
+        { "name": "serviceAccountKey", "label": "Service Account Key (JSON)", "type": "textarea", "required": true, "placeholder": "Paste the service account JSON", "rows": 4 }
+      ]
+    }
+  },
+
+  "ValueFirst": {
+    "SMS": {
+      "description": "Enter your ValueFirst API credentials.",
+      "fields": [
+        { "name": "configName", "label": "Configuration Name", "type": "text", "required": true, "placeholder": "e.g., ValueFirst - Promotional" },
+        { "name": "username", "label": "Username", "type": "text", "required": true },
+        { "name": "password", "label": "Password", "type": "password", "required": true },
+        { "name": "senderId", "label": "Default Sender ID", "type": "text", "placeholder": "e.g., MYBRAND" }
+      ]
+    },
+    "Whatsapp": {
+      "description": "Connect your ValueFirst WhatsApp Business account.",
+      "fields": [
+        { "name": "configName", "label": "Configuration Name", "type": "text", "required": true, "placeholder": "e.g., ValueFirst - WhatsApp" },
+        { "name": "username", "label": "Username", "type": "text", "required": true },
+        { "name": "password", "label": "Password", "type": "password", "required": true },
+        { "name": "wabaNumber", "label": "WhatsApp Business Number", "type": "text", "required": true, "placeholder": "e.g., +919876543210" }
+      ]
+    }
+  },
+
+  "Hutch": {
+    "SMS": {
+      "description": "Enter your Hutch SMS gateway credentials.",
+      "fields": [
+        { "name": "configName", "label": "Configuration Name", "type": "text", "required": true, "placeholder": "e.g., Hutch - Transactional" },
+        { "name": "apiUrl", "label": "API URL", "type": "text", "required": true, "placeholder": "https://..." },
+        { "name": "apiKey", "label": "API Key", "type": "password", "required": true },
+        { "name": "maxTps", "label": "Max Messages per Second", "type": "number", "defaultValue": 10 }
+      ]
+    }
+  }
+}

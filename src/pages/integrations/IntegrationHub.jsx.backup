@@ -1,0 +1,2130 @@
+// IntegrationsHub.jsx
+import React, { useState, useRef,useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { ApiUrl, fetchData } from '../../apiConfig';
+import { 
+  Box, 
+  Typography, 
+  Tabs, 
+  Tab, 
+  Card, 
+  CardContent, 
+  CardActions, 
+  Button, 
+  TextField, 
+  Dialog, 
+  DialogTitle, 
+  DialogContent, 
+  DialogActions, 
+  Grid,
+  Divider,
+  Alert,
+  InputAdornment,
+  Switch,
+  FormControlLabel,
+  Chip,
+  Stack,
+  Stepper,
+  Step,
+  StepLabel,
+  Radio,
+  RadioGroup,
+  FormControl,
+  Checkbox,
+  List,
+  ListItem,
+  ListItemText,
+  ListItemIcon,
+  Select,
+  MenuItem
+} from '@mui/material';
+import { Search as SearchIcon } from '../solusIcons';
+import { Add as AddIcon } from '../solusIcons';
+import { Check as CheckIcon } from '../solusIcons';
+import { Cloud as CloudIcon } from '../solusIcons';
+import { Security as SecurityIcon } from '../solusIcons';
+import { Api as ApiIcon } from '../solusIcons';
+import { Sync as SyncIcon } from '../solusIcons';
+import { AdsClick as AdsClickIcon } from '../solusIcons';
+import { Google as GoogleIcon } from '../solusIcons';
+import { Facebook as FacebookIcon } from '../solusIcons';
+import { SmartDisplay as SmartDisplayIcon } from '../solusIcons';
+import { Storage as StorageIcon } from '../solusIcons';
+import { StorageOutlined as StorageOutlinedIcon } from '../solusIcons';
+import { CloudQueue as CloudQueueIcon } from '../solusIcons';
+import SideNav from '../commonitems/Sidenav.jsx';
+import { ShowChart as ShowChartIcon } from '../solusIcons';
+import { MouseOutlined as MouseOutlinedIcon } from '../solusIcons';
+import ManageChannel from './ManageChannel.jsx';
+import partnerLogos from './partnerLogos';
+import MetaConnect from '../meta/MetaConnect.jsx';
+import GoogleAdsConnect from '../googleAds/GoogleAdsConnect.jsx';
+import googleAdsService from '../../services/googleAdsService';
+import axios from "axios";
+// Mock data for providers by channel
+/*
+const channelData = {
+  SMS: {
+    title: "SMS",
+    providers: [
+      { id: 1, name: "Netcore", description: "A leading global provider for cloud communication services.", icon: <CloudIcon />, hasImage: true },
+      { id: 2, name: "Karix", description: "A leading global provider for cloud communication services.", icon: <SecurityIcon />, hasImage: true },
+      { id: 3, name: "ValueFirst", description: "Enterprise-grade messaging and communication platform.", icon: <ApiIcon />, hasImage: true },
+      { id: 4, name: "Gupshup", description: "Reliable communication solutions for enterprises.", icon: <SyncIcon />, hasImage: true },
+      { id: 5, name: "ICS", description: "Reliable communication solutions for enterprises.", icon: <AdsClickIcon />, hasImage: true }
+    ]
+  },
+  WhatsApp: {
+    title: "WhatsApp",
+    providers: [
+      { id: 6, name: "Twilio", description: "WhatsApp Business API provider", icon: <CheckIcon />, hasImage: false },
+      { id: 7, name: "MessageBird", description: "Omnichannel messaging platform", icon: <CloudIcon />, hasImage: false }
+    ]
+  },
+  Email: {
+    title: "Email",
+    providers: [
+      { id: 8, name: "SendGrid", description: "Email delivery service", icon: <CloudIcon />, hasImage: false },
+      { id: 9, name: "Mailgun", description: "Email API for developers", icon: <ApiIcon />, hasImage: false }
+    ]
+  },
+  RCS: {
+    title: "RCS",
+    providers: [
+      { id: 10, name: "Google Business Messages", description: "RCS Business Messaging", icon: <GoogleIcon />, hasImage: false }
+    ]
+  },
+  Advertising: {
+    title: "Advertising",
+    providers: [
+      { id: 11, name: "Facebook Ads", description: "Social media advertising", icon: <FacebookIcon />, hasImage: false },
+      { id: 12, name: "Google Ads", description: "Search and display advertising", icon: <GoogleIcon />, hasImage: false }
+    ]
+  },
+  Data: {
+    title: "Data",
+    providers: [
+      { id: 13, name: "Databricks", description: "Connect to your Databricks lakehouse for bidirectional data sync", icon: <CloudQueueIcon />, hasImage: true },
+      { id: 14, name: "Azure Data", description: "Integrate with Azure Data Factory, Synapse, or Blob Storage", icon: <StorageIcon />, hasImage: true },
+      { id: 15, name: "AWS", description: "Connect to Redshift, S3, or Athena for data integration", icon: <StorageOutlinedIcon />, hasImage: true },
+      { id: 16, name: "Snowflake", description: "Cloud data platform", icon: <CloudIcon />, hasImage: false },
+      { id: 17, name: "Segment", description: "Customer data platform", icon: <SmartDisplayIcon />, hasImage: false }
+    ]
+  },
+  PN: {
+    title: "PN",
+    providers: [
+      { id: 18, name: "Firebase", description: "Send push notifications via Firebase Cloud Messaging (FCM). Upload service account JSON to connect.", icon: <CloudQueueIcon />, hasImage: true }
+    ]
+  }
+};
+*/
+
+const ALLFILES_SAFE_NAME = (name) =>
+  (name || "firebase_service_account.json")
+    .toString()
+    .trim()
+    .replace(/\s+/g, "_")
+    .replace(/[^a-zA-Z0-9._-]/g, "_");
+
+const PN_CONNECTIONS_STORAGE_KEY = "integrationHub_pn_connections";
+
+const getStoredPnConnections = () => {
+  try {
+    const raw = localStorage.getItem(PN_CONNECTIONS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const setStoredPnConnections = (list) => {
+  try {
+    localStorage.setItem(PN_CONNECTIONS_STORAGE_KEY, JSON.stringify(list));
+  } catch (e) {
+    console.warn("Could not save PN connections to localStorage", e);
+  }
+};
+
+// Mock connected integrations
+const initialConnections = [
+  { 
+    id: 1, 
+    provider: "Netcore", 
+    channel: "SMS", 
+    configName: "Netcore - Transactional", 
+    status: "connected", 
+    date: "Jan 12, 2026",
+    accountId: "karix_live_abc123def456",
+    lastUpdatedBy: "Alex Johnson"
+  },
+  { 
+    id: 6, 
+    provider: "Twilio", 
+    channel: "WhatsApp", 
+    configName: "Twilio - Production", 
+    status: "connected", 
+    date: "Jan 10, 2026",
+    accountId: "TW-98765",
+    lastUpdatedBy: "Sarah Miller"
+  },
+  { 
+    id: 8, 
+    provider: "SendGrid", 
+    channel: "Email", 
+    configName: "SendGrid - Transactional", 
+    status: "connected", 
+    date: "Jan 3, 2026",
+    accountId: "SG-54321",
+    lastUpdatedBy: "Alex Johnson"
+  },
+  { 
+    id: 10, 
+    provider: "Google Business Messages", 
+    channel: "RCS", 
+    configName: "Google - RCS Production", 
+    status: "connected", 
+    date: "Dec 28, 2025",
+    accountId: "GBM-123",
+    lastUpdatedBy: "John Doe"
+  },
+  { 
+    id: 11, 
+    provider: "Facebook Ads", 
+    channel: "Advertising", 
+    configName: "Facebook Ads - Production", 
+    status: "connected", 
+    date: "Jan 15, 2026",
+    accountId: "FB-123456",
+    lastUpdatedBy: "Alex Johnson"
+  },
+  { 
+    id: 13, 
+    provider: "Databricks", 
+    channel: "Data", 
+    configName: "Databricks - Lakehouse", 
+    status: "connected", 
+    date: "Jan 18, 2026",
+    accountId: "DB-789012",
+    lastUpdatedBy: "Sarah Miller"
+  }
+];
+
+// Steps for wizards
+const adSteps = ['Connect', 'Resources', 'Configure'];
+const dataSteps = ['Connect', 'Resources', 'Configure'];
+
+// Azure service options
+const azureServices = [
+  { value: 'data-factory', label: 'Azure Data Factory', description: 'ETL and data orchestration' },
+  { value: 'synapse', label: 'Azure Synapse Analytics', description: 'Enterprise analytics service' },
+  { value: 'blob', label: 'Azure Blob Storage', description: 'Object storage for unstructured data' },
+  { value: 'sql', label: 'Azure SQL Database', description: 'Managed relational database' }
+];
+
+// Data objects for configuration
+const dataObjects = [
+  { id: 'customers', label: 'Customers' },
+  { id: 'transactions', label: 'Transactions' },
+  { id: 'products', label: 'Products' },
+  { id: 'locations', label: 'Locations' }
+];
+
+// Sync frequency options
+const syncFrequencyOptions = [
+  { value: 'hourly', label: 'Hourly' },
+  { value: 'daily', label: 'Daily' },
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'monthly', label: 'Monthly' }
+];
+
+// Sync direction options
+const syncDirectionOptions = [
+  { value: 'bidirectional', label: 'Bidirectional sync' },
+  { value: 'source_to_target', label: 'Source to target only' },
+  { value: 'target_to_source', label: 'Target to source only' }
+];
+
+const IntegrationsHub = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const firebaseFileInputRef = useRef(null);
+  const [activeTab, setActiveTab] = useState(0);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [channelData, setChannelData] = useState({});
+  const [requestDialogOpen, setRequestDialogOpen] = useState(false);
+  const [connectDialogOpen, setConnectDialogOpen] = useState(false);
+  const [connections, setConnections] = useState(() => {
+    const storedPn = getStoredPnConnections();
+    const others = initialConnections.filter((c) => !(c.channel === "PN" && c.provider === "Firebase"));
+    return storedPn.length ? [...others, ...storedPn] : initialConnections;
+  });
+  const [selectedProvider, setSelectedProvider] = useState(null);
+  // Firebase (PN) connect dialog state
+  const [firebaseDialogOpen, setFirebaseDialogOpen] = useState(false);
+  const [firebaseConfigName, setFirebaseConfigName] = useState('');
+  const [firebaseFile, setFirebaseFile] = useState(null);
+  const [firebaseUploading, setFirebaseUploading] = useState(false);
+  const [firebaseError, setFirebaseError] = useState('');
+  const [connectionForm, setConnectionForm] = useState({
+    configName: '',
+    accountId: '',
+    authToken: '',
+    senderId: ''
+  });
+  const [requestForm, setRequestForm] = useState({
+    providerName: '',
+    website: '',
+    description: '',
+    notify: true
+  });
+  
+  // Internal state for managing views
+  const [currentView, setCurrentView] = useState('hub'); // 'hub', 'manage-channel', 'manage-data'
+  const [selectedChannel, setSelectedChannel] = useState(null);
+  
+  // Advertising wizard state
+  const [activeAdStep, setActiveAdStep] = useState(0);
+  const [adConnectForm, setAdConnectForm] = useState({
+    createAudiences: true,
+    importConversions: false,
+    readCampaignInfo: false
+  });
+  const [adResourcesForm, setAdResourcesForm] = useState({
+    adAccount: '',
+    conversionAction: '',
+    managerAccount: ''
+  });
+  const [adConfigForm, setAdConfigForm] = useState({
+    autoSync: true,
+    syncFrequency: 'daily',
+    enableOffline: false,
+    events: {
+      purchase: true,
+      lead: false,
+      signup: false,
+      pageview: false
+    }
+  });
+
+  // Data wizard state
+  const [activeDataStep, setActiveDataStep] = useState(0);
+  const [dataConnectForm, setDataConnectForm] = useState({
+    selectedService: 'data-factory'
+  });
+  const [dataResourcesForm, setDataResourcesForm] = useState({
+    resourceGroup: '',
+    dataFactory: '',
+    pipeline: ''
+  });
+  const [dataConfigForm, setDataConfigForm] = useState({
+    dataObjects: {
+      customers: true,
+      transactions: true,
+      products: false,
+      locations: false
+    },
+    syncDirection: 'bidirectional',
+    syncFrequency: 'daily',
+    enableCDC: true
+  });
+
+
+useEffect(() => {
+  const fetchChannelData = async () => {
+    const response = await axios.get(`${ApiUrl}getChannelConfig`);
+    setChannelData(response.data.channelData);
+  };
+  fetchChannelData();
+}, []);
+
+const channels = Object.keys(channelData || {});
+const activeChannel = channels[activeTab];
+const activeChannelData = channelData[activeChannel];
+
+
+const filteredProviders = (activeChannelData?.providers || []).filter(provider =>
+  provider.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+  provider.description.toLowerCase().includes(searchQuery.toLowerCase())
+);
+
+  //const channels = Object.keys(channelData);
+  //const activeChannel = channels[activeTab];
+  //const activeChannelData = channelData[activeChannel];
+
+/*
+  useEffect(() => {
+  const fetchChannelData = async () => {
+    try {
+      const response = await axios.get(
+        `${ApiUrl}getChannelConfig`
+      );
+
+      setChannelData(response.data.channelData);
+    } catch (error) {
+      console.error("Failed to fetch channel data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchChannelData();
+  }, []);
+*/
+
+  useEffect(() => {
+  if (location.state?.selectedTabs && location.state?.fromLanding) {
+    const tabIndices = location.state.selectedTabs
+      .map(tab => channels.indexOf(tab))
+      .filter(index => index !== -1);
+    
+    if (tabIndices.length > 0) {
+      // Set to the first tab in the list
+      setActiveTab(tabIndices[0]);
+    }
+    
+    // Clear the state to prevent re-triggering on refresh
+    navigate(location.pathname, { replace: true, state: {} });
+  }
+}, [location, navigate]);
+
+  // After Google Ads OAuth, close any connect dialog and clear router state
+  useEffect(() => {
+    if (!location.state?.googleAdsConnected) return;
+    setConnectDialogOpen(false);
+    setSelectedProvider(null);
+    setActiveAdStep(0);
+    navigate(location.pathname, { replace: true, state: {} });
+  }, [location.state?.googleAdsConnected, navigate, location.pathname]);
+
+  const handleTabChange = (event, newValue) => {
+    setActiveTab(newValue);
+    setSearchQuery('');
+    setCurrentView('hub');
+  };
+
+  const handleSearchChange = (event) => {
+    setSearchQuery(event.target.value);
+  };
+
+//  const filteredProviders = activeChannelData.providers.filter(provider =>
+//    provider.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+//    provider.description.toLowerCase().includes(searchQuery.toLowerCase())
+//  );
+
+
+
+  const handleRequestOpen = () => {
+    setRequestDialogOpen(true);
+  };
+
+  const handleRequestClose = () => {
+    setRequestDialogOpen(false);
+    setRequestForm({
+      providerName: '',
+      website: '',
+      description: '',
+      notify: true
+    });
+  };
+
+  const handleConnectOpen = (provider) => {
+    setSelectedProvider(provider);
+    
+    if (activeChannel === 'PN') {
+      setFirebaseConfigName('Firebase - PN');
+      setFirebaseFile(null);
+      setFirebaseError('');
+      setFirebaseDialogOpen(true);
+      return;
+    }
+    if (activeChannel === 'Advertising') {
+      setActiveAdStep(0);
+      setAdConnectForm({
+        createAudiences: true,
+        importConversions: false,
+        readCampaignInfo: false
+      });
+      setAdResourcesForm({
+        adAccount: '',
+        conversionAction: '',
+        managerAccount: ''
+      });
+      setAdConfigForm({
+        autoSync: true,
+        syncFrequency: 'daily',
+        enableOffline: false,
+        events: {
+          purchase: true,
+          lead: false,
+          signup: false,
+          pageview: false
+        }
+      });
+      setConnectDialogOpen(true);
+    } else if (activeChannel === 'Data') {
+      setActiveDataStep(0);
+      setDataConnectForm({
+        selectedService: 'data-factory'
+      });
+      setDataResourcesForm({
+        resourceGroup: '',
+        dataFactory: '',
+        pipeline: ''
+      });
+      setDataConfigForm({
+        dataObjects: {
+          customers: true,
+          transactions: true,
+          products: false,
+          locations: false
+        },
+        syncDirection: 'bidirectional',
+        syncFrequency: 'daily',
+        enableCDC: true
+      });
+      setConnectDialogOpen(true);
+    } else {
+      setConnectionForm({
+        configName: `${provider.name} - ${activeChannel}`,
+        accountId: '',
+        authToken: '',
+        senderId: ''
+      });
+      setConnectDialogOpen(true);
+    }
+  };
+
+  const handleConnectClose = () => {
+    setConnectDialogOpen(false);
+    setSelectedProvider(null);
+    setConnectionForm({
+      configName: '',
+      accountId: '',
+      authToken: '',
+      senderId: ''
+    });
+    setActiveAdStep(0);
+    setActiveDataStep(0);
+  };
+
+  const handleFirebaseDialogClose = () => {
+    setFirebaseDialogOpen(false);
+    setFirebaseConfigName('');
+    setFirebaseFile(null);
+    setFirebaseError('');
+    if (firebaseFileInputRef.current) firebaseFileInputRef.current.value = '';
+  };
+
+  const handleFirebaseFileChange = (e) => {
+    const file = e.target.files?.[0];
+    setFirebaseError('');
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.json')) {
+      setFirebaseError('Please upload a .json file (Firebase service account JSON).');
+      e.target.value = null;
+      return;
+    }
+    setFirebaseFile(file);
+    e.target.value = null;
+  };
+
+  const handleFirebaseUploadAndConnect = async () => {
+    if (!firebaseFile) {
+      setFirebaseError('Please select a Firebase service account JSON file.');
+      return;
+    }
+    const configName = (firebaseConfigName || 'Firebase - PN').trim();
+    if (!configName) {
+      setFirebaseError('Please enter a configuration name.');
+      return;
+    }
+    setFirebaseUploading(true);
+    setFirebaseError('');
+    try {
+      const text = await firebaseFile.text();
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new Error('Invalid JSON file. Please upload Firebase service account JSON.');
+      }
+      const hasServiceAccountKeys =
+        parsed &&
+        typeof parsed === 'object' &&
+        typeof parsed.client_email === 'string' &&
+        typeof parsed.private_key === 'string' &&
+        typeof parsed.project_id === 'string';
+      if (!hasServiceAccountKeys) {
+        throw new Error(
+          "This doesn't look like a Firebase service account JSON. Please upload the Admin SDK private key JSON from Firebase Console."
+        );
+      }
+      const safeName = `${Date.now()}_${ALLFILES_SAFE_NAME(firebaseFile.name)}`;
+      const base64 = btoa(unescape(encodeURIComponent(text)));
+      await fetchData('shell', {
+        script: 'uploadAPI',
+        file_name: safeName,
+        file_data: base64,
+      });
+      try {
+        await fetch(`${ApiUrl}saveAdapterTest/PN/Firebase`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ configName, credFileName: safeName }),
+        });
+      } catch (saveErr) {
+        console.warn('Save adapter test failed (backend may not support PN yet):', saveErr);
+      }
+      const newConnection = {
+        id: connections.length + 1,
+        provider: 'Firebase',
+        channel: 'PN',
+        configName,
+        status: 'connected',
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        accountId: safeName,
+        lastUpdatedBy: 'You',
+      };
+      setConnections((prev) => {
+        const next = [...prev, newConnection];
+        const pnList = next.filter((c) => c.channel === "PN" && c.provider === "Firebase");
+        setStoredPnConnections(pnList);
+        return next;
+      });
+      handleFirebaseDialogClose();
+    } catch (e) {
+      setFirebaseError(e?.message || String(e));
+    } finally {
+      setFirebaseUploading(false);
+    }
+  };
+
+  const handleConnectionSubmit = () => {
+    const newConnection = {
+      id: connections.length + 1,
+      provider: selectedProvider.name,
+      channel: activeChannel,
+      configName: activeChannel === 'Advertising' ? `${selectedProvider.name} - Ad Account` : 
+                 activeChannel === 'Data' ? `${selectedProvider.name} - ${dataConnectForm.selectedService}` : 
+                 connectionForm.configName,
+      status: "connected",
+      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      accountId: activeChannel === 'Advertising' ? adResourcesForm.adAccount : 
+                 activeChannel === 'Data' ? dataResourcesForm.resourceGroup : 
+                 connectionForm.accountId,
+      lastUpdatedBy: "You"
+    };
+    setConnections([...connections, newConnection]);
+    handleConnectClose();
+  };
+
+  const handleRequestSubmit = () => {
+    console.log('Request submitted:', requestForm);
+    handleRequestClose();
+    alert('Thank you for your suggestion! We will review it soon.');
+  };
+
+  const handleTestConnection = () => {
+    alert('Connection test successful!');
+  };
+
+  const isProviderConnected = (providerName) => {
+    if (activeChannel === 'Advertising' && providerName === 'Google Ads' && googleAdsService.isConnected()) {
+      return true;
+    }
+    return connections.some(conn => 
+      conn.provider === providerName && conn.channel === activeChannel
+    );
+  };
+
+  // Handle manage button click - different behavior for different channels
+  const handleManageProvider = (provider) => {
+    setSelectedProvider(provider);
+    setSelectedChannel(activeChannel);
+    
+    if (['SMS', 'WhatsApp', 'Email', 'RCS', 'PN'].includes(activeChannel)) {
+      // For regular channels and PN, show ManageChannel
+      setCurrentView('manage-channel');
+    } else {
+      // For Advertising and Data, show the connection dialog
+      handleConnectOpen(provider);
+    }
+  };
+
+  // Handle back from manage views
+  const handleBackToHub = () => {
+    setCurrentView('hub');
+    setSelectedProvider(null);
+    setSelectedChannel(null);
+  };
+
+  // Advertising wizard handlers
+  const handleAdNext = () => {
+    setActiveAdStep((prevStep) => prevStep + 1);
+  };
+
+  const handleAdBack = () => {
+    setActiveAdStep((prevStep) => prevStep - 1);
+  };
+
+  const handleAdConnectToggle = (field) => {
+    setAdConnectForm({
+      ...adConnectForm,
+      [field]: !adConnectForm[field]
+    });
+  };
+
+  const handleAdResourcesChange = (field, value) => {
+    setAdResourcesForm({
+      ...adResourcesForm,
+      [field]: value
+    });
+  };
+
+  const handleAdConfigToggle = (field) => {
+    setAdConfigForm({
+      ...adConfigForm,
+      [field]: !adConfigForm[field]
+    });
+  };
+
+  const handleAdEventToggle = (event) => {
+    setAdConfigForm({
+      ...adConfigForm,
+      events: {
+        ...adConfigForm.events,
+        [event]: !adConfigForm.events[event]
+      }
+    });
+  };
+
+  // Data wizard handlers
+  const handleDataNext = () => {
+    setActiveDataStep((prevStep) => prevStep + 1);
+  };
+
+  const handleDataBack = () => {
+    setActiveDataStep((prevStep) => prevStep - 1);
+  };
+
+  const handleDataServiceChange = (event) => {
+    setDataConnectForm({
+      ...dataConnectForm,
+      selectedService: event.target.value
+    });
+  };
+
+  const handleDataResourcesChange = (field, value) => {
+    setDataResourcesForm({
+      ...dataResourcesForm,
+      [field]: value
+    });
+  };
+
+  const handleDataObjectToggle = (objectId) => {
+    setDataConfigForm({
+      ...dataConfigForm,
+      dataObjects: {
+        ...dataConfigForm.dataObjects,
+        [objectId]: !dataConfigForm.dataObjects[objectId]
+      }
+    });
+  };
+
+  const handleDataConfigChange = (field, value) => {
+    setDataConfigForm({
+      ...dataConfigForm,
+      [field]: value
+    });
+  };
+
+  // Card colors based on provider
+  const getCardColor = (providerName) => {
+    const colors = {
+      'Netcore': '#64b4c1',
+      'Karix': '#509a7c',
+      'ValueFirst': '#9b6d8f',
+      'Gupshup': '#ef8c53',
+      'ICS': '#D5C082',
+      'Twilio': '#64b4c1',
+      'MessageBird': '#509a7c',
+      'SendGrid': '#9b6d8f',
+      'Mailgun': '#ef8c53',
+      'Google Business Messages': '#D5C082',
+      'Facebook Ads': '#64b4c1',
+      'Google Ads': '#035632',
+      'Databricks': '#ef8c53',
+      'Azure Data': '#367b86',
+      'AWS': '#9b6d8f',
+      'Snowflake': '#acd4c4',
+      'Segment': '#D5C082',
+      'Firebase': '#ffa726'
+    };
+    return colors[providerName] || '#64b4c1';
+  };
+
+  // Function to render provider icon or image
+  const renderProviderIcon = (provider) => {
+    const hasImage = partnerLogos[provider.name] !== null;
+    
+    if (hasImage) {
+      return (
+        <Box
+          component="img"
+          src={partnerLogos[provider.name]}
+          alt={provider.name}
+          sx={{
+            width: 24,
+            height: 24,
+            objectFit: 'contain'
+          }}
+        />
+      );
+    } else {
+      return <Box sx={{ color: getCardColor(provider.name) }}>{provider.icon}</Box>;
+    }
+  };
+
+  // Render different views based on currentView state
+  if (currentView === 'manage-channel' && selectedProvider && selectedChannel) {
+    const hubPnConnections =
+      selectedChannel === 'PN' && selectedProvider?.name === 'Firebase'
+        ? connections.filter((c) => c.channel === 'PN' && c.provider === 'Firebase')
+        : undefined;
+    return (
+      <ManageChannel 
+        provider={selectedProvider}
+        channel={selectedChannel}
+        onBack={handleBackToHub}
+        hubConnectionsForPn={hubPnConnections}
+      />
+    );
+  }
+
+  // Main Hub View
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        backgroundColor: 'var(--solus-screen-bg, #f5f5f5)',
+        minHeight: '100vh',
+        padding: 3,
+        textAlign: 'left',
+        fontFamily: "'Inter', 'sans-serif'",
+      }}
+    >
+      {/* Side Navigation */}
+      <SideNav />
+
+      {/* Main Content Box */}
+      <Box
+        sx={{
+          flexGrow: 1,
+          backgroundColor: 'white',
+          borderRadius: '10px',
+          padding: 3,
+          marginLeft: 5,
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          textAlign: 'left',
+          fontFamily: "'Inter', 'sans-serif'",
+        }}
+      >
+        {/* Header */}
+        <Box sx={{ mb: 3 }}>
+          <Typography 
+            variant="h5" 
+            sx={{ 
+              fontWeight: 700, 
+              color: '#000000',
+              fontSize: '20px',
+              mb: 0.5
+            }}
+          >
+            Integrations Hub
+          </Typography>
+          <Typography 
+            variant="body2" 
+            sx={{ 
+              color: '#808080',
+              fontSize: '14px'
+            }}
+          >
+            Manage your integrations across communication channels, advertising platforms, and data connectors. Select a tab below to get started.
+          </Typography>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 2 }}>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<ShowChartIcon sx={{ fontSize: 18 }} />}
+              onClick={() => navigate('/intgRealTime')}
+              sx={{
+                textTransform: 'none',
+                borderColor: '#64b4c1',
+                color: '#64b4c1',
+                fontSize: '13px',
+                '&:hover': { borderColor: '#509a7c', backgroundColor: 'rgba(100, 180, 193, 0.08)' },
+              }}
+            >
+              Delivery analytics (real time)
+            </Button>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<MouseOutlinedIcon sx={{ fontSize: 18 }} />}
+              onClick={() => navigate('/intgOnlineActivity')}
+              sx={{
+                textTransform: 'none',
+                borderColor: '#64b4c1',
+                color: '#64b4c1',
+                fontSize: '13px',
+                '&:hover': { borderColor: '#509a7c', backgroundColor: 'rgba(100, 180, 193, 0.08)' },
+              }}
+            >
+              Online activity (real time)
+            </Button>
+          </Box>
+        </Box>
+
+        {/* Tabs */}
+        <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
+          <Tabs 
+            value={activeTab} 
+            onChange={handleTabChange}
+            variant="scrollable"
+            scrollButtons="auto"
+            sx={{
+              '& .MuiTab-root': {
+                minWidth: 100,
+                fontWeight: 400,
+                textTransform: 'none',
+                fontSize: '14px',
+                color: '#666',
+                '&.Mui-selected': {
+                  color: '#64b4c1',
+                }
+              },
+              '& .MuiTabs-indicator': {
+                backgroundColor: '#64b4c1',
+              }
+            }}
+          >
+            {channels.map((channel, index) => (
+              <Tab key={channel} label={channel} />
+            ))}
+          </Tabs>
+        </Box>
+
+        {/* Search Bar */}
+        <TextField
+          fullWidth
+          placeholder={`Search for an ${activeChannel} provider...`}
+          value={searchQuery}
+          onChange={handleSearchChange}
+          sx={{ mb: 3 }}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon sx={{ color: '#666' }} />
+              </InputAdornment>
+            ),
+            sx: {
+              borderRadius: '8px',
+              fontSize: '14px',
+              '&::placeholder': {
+                fontSize: '14px'
+              }
+            }
+          }}
+        />
+
+        {/* Provider Cards */}
+        <Grid container spacing={3} sx={{ mb: 3 }}>
+          {filteredProviders.map((provider, index) => {
+            const isConnected = isProviderConnected(provider.name);
+            // First provider in each channel shows "Manage", others show "Connect"
+            //const showManage = isConnected && index === 0;
+            const showManage = provider.manageconnection === "true" || isConnected;
+            const cardColor = getCardColor(provider.name);
+            
+            return (
+              <Grid item xs={12} md={6} lg={4} key={provider.id}>
+                <Card 
+                  sx={{ 
+                    height: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    borderRadius: '12px',
+                    border: `1px solid ${cardColor}20`,
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+                    transition: 'all 0.3s ease',
+                    overflow: 'hidden',
+                    position: 'relative',
+                    '&:hover': {
+                      transform: 'translateY(-6px)',
+                      boxShadow: `0 12px 24px ${cardColor}20`,
+                      '& .provider-icon': {
+                        transform: 'scale(1.1)',
+                      }
+                    }
+                  }}
+                >
+                  {/* Decorative accent */}
+                  <Box 
+                    sx={{ 
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: '4px',
+                      background: `linear-gradient(90deg, ${cardColor}, ${cardColor}80)`,
+                    }}
+                  />
+                  
+                  <CardContent sx={{ flexGrow: 1, p: 3, pt: 4 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                      <Box
+                        className="provider-icon"
+                        sx={{
+                          width: 48,
+                          height: 48,
+                          borderRadius: '12px',
+                          background: `${cardColor}15`,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          mr: 2,
+                          transition: 'transform 0.3s ease',
+                          border: `1px solid ${cardColor}30`
+                        }}
+                      >
+                        {renderProviderIcon(provider)}
+                      </Box>
+                      <Box>
+                        <Typography 
+                          variant="h6" 
+                          sx={{ 
+                            fontSize: '16px',
+                            fontWeight: 600,
+                            color: '#333',
+                            mb: 0.5
+                          }}
+                        >
+                          {provider.name}
+                        </Typography>
+                        {showManage && (
+                          <Chip 
+                            label="Connected" 
+                            size="small" 
+                            sx={{ 
+                              fontSize: '11px',
+                              fontWeight: 500,
+                              bgcolor: `${cardColor}15`,
+                              color: cardColor,
+                              height: '20px',
+                              borderRadius: '10px'
+                            }}
+                          />
+                        )}
+                      </Box>
+                    </Box>
+                    
+                    <Typography 
+                      variant="body2" 
+                      sx={{ 
+                        fontSize: '14px',
+                        color: '#666',
+                        lineHeight: 1.6,
+                        mb: 2
+                      }}
+                    >
+                      {provider.description}
+                    </Typography>
+                    
+                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                      <CheckIcon sx={{ fontSize: 16, color: cardColor, mr: 1 }} />
+                      <Typography variant="caption" sx={{ color: '#888', fontSize: '12px' }}>
+                        Secure API Integration
+                      </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                      <CheckIcon sx={{ fontSize: 16, color: cardColor, mr: 1 }} />
+                      <Typography variant="caption" sx={{ color: '#888', fontSize: '12px' }}>
+                        99.9% Uptime SLA
+                      </Typography>
+                    </Box>
+                  </CardContent>
+                  
+                  <CardActions sx={{ p: 3, pt: 0 }}>
+                    <Button
+                      variant={showManage ? "outlined" : "contained"}
+                      fullWidth
+                      onClick={() => showManage ? handleManageProvider(provider) : handleConnectOpen(provider)}
+                      sx={{ 
+                        bgcolor: showManage ? 'transparent' : cardColor,
+                        color: showManage ? cardColor : 'white',
+                        textTransform: 'none',
+                        borderRadius: '8px',
+                        padding: '10px 20px',
+                        fontSize: '14px',
+                        fontWeight: 500,
+                        borderColor: showManage ? cardColor : 'transparent',
+                        '&:hover': {
+                          bgcolor: showManage ? `${cardColor}10` : `${cardColor}dd`,
+                          borderColor: showManage ? `${cardColor}dd` : 'transparent',
+                          transform: 'scale(1.02)',
+                        },
+                        transition: 'all 0.2s ease'
+                      }}
+                    >
+                      {showManage ? 'Manage Connection' : 'Connect Now'}
+                    </Button>
+                  </CardActions>
+                </Card>
+              </Grid>
+            );
+          })}
+        </Grid>
+
+        {/* Can't find your tool card */}
+        <Card 
+          sx={{ 
+            mt: 'auto',
+            borderRadius: '12px',
+            border: '1px solid #e0e0e0',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+            background: 'linear-gradient(135deg, #f8f9ff 0%, #f0f7ff 100%)',
+            position: 'relative',
+            overflow: 'hidden'
+          }}
+        >
+          {/* Decorative elements */}
+          <Box 
+            sx={{ 
+              position: 'absolute',
+              top: -20,
+              right: -20,
+              width: 80,
+              height: 80,
+              borderRadius: '50%',
+              background: 'radial-gradient(circle, #64b4c120 0%, transparent 70%)',
+            }}
+          />
+          
+          <CardContent sx={{ textAlign: 'center', py: 4, position: 'relative', zIndex: 1 }}>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                fontSize: '16px',
+                fontWeight: 600,
+                color: '#333',
+                mb: 1
+              }}
+            >
+              Can't find your tool?
+            </Typography>
+            <Typography 
+              variant="body2" 
+              sx={{ 
+                fontSize: '14px',
+                color: '#666',
+                mb: 3,
+                maxWidth: '400px',
+                margin: '0 auto'
+              }}
+            >
+              Let us know which provider you'd like to see next. We review every suggestion.
+            </Typography>
+            <Button 
+              variant="outlined" 
+              onClick={handleRequestOpen}
+              sx={{ 
+                borderColor: '#64b4c1',
+                color: '#64b4c1',
+                textTransform: 'none',
+                borderRadius: '8px',
+                padding: '10px 24px',
+                fontSize: '14px',
+                fontWeight: 500,
+                '&:hover': {
+                  borderColor: '#509a7c',
+                  bgcolor: '#64b4c110',
+                  transform: 'scale(1.02)',
+                },
+                transition: 'all 0.2s ease'
+              }}
+            >
+              Request a Provider
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* All Dialogs (same as before) */}
+        {/* Request New Provider Dialog */}
+        <Dialog open={requestDialogOpen} onClose={handleRequestClose} maxWidth="sm" fullWidth>
+          <DialogTitle sx={{ fontSize: '16px', fontWeight: 600, color: '#333' }}>
+            Request a New {activeChannel} Provider
+          </DialogTitle>
+          <DialogContent>
+            <Typography variant="body2" color="#666" paragraph sx={{ fontSize: '14px' }}>
+              Your feedback helps us decide what to build next.
+            </Typography>
+            <Box sx={{ mt: 2 }}>
+              <TextField
+                fullWidth
+                label="Integration for Channel"
+                value={activeChannel}
+                disabled
+                sx={{ mb: 2 }}
+                InputProps={{
+                  sx: { fontSize: '14px' }
+                }}
+                InputLabelProps={{
+                  sx: { fontSize: '14px' }
+                }}
+              />
+              <TextField
+                fullWidth
+                label={`What is the name of the ${activeChannel} provider?`}
+                required
+                value={requestForm.providerName}
+                onChange={(e) => setRequestForm({...requestForm, providerName: e.target.value})}
+                placeholder="e.g., Twilio"
+                sx={{ mb: 2 }}
+                InputProps={{
+                  sx: { fontSize: '14px' }
+                }}
+                InputLabelProps={{
+                  sx: { fontSize: '14px' }
+                }}
+              />
+              <TextField
+                fullWidth
+                label="Provider's Website (if you know it)"
+                value={requestForm.website}
+                onChange={(e) => setRequestForm({...requestForm, website: e.target.value})}
+                placeholder="https://example.com"
+                sx={{ mb: 2 }}
+                InputProps={{
+                  sx: { fontSize: '14px' }
+                }}
+                InputLabelProps={{
+                  sx: { fontSize: '14px' }
+                }}
+              />
+              <TextField
+                fullWidth
+                label="How would this integration help you?"
+                multiline
+                rows={3}
+                value={requestForm.description}
+                onChange={(e) => setRequestForm({...requestForm, description: e.target.value})}
+                placeholder="e.g., 'This is our primary provider for transactional SMS in Europe,' or 'We need it to sync our WhatsApp templates.'"
+                sx={{ mb: 2 }}
+                InputProps={{
+                  sx: { fontSize: '14px' }
+                }}
+                InputLabelProps={{
+                  sx: { fontSize: '14px' }
+                }}
+              />
+              <FormControlLabel
+                control={
+                  <Switch 
+                    checked={requestForm.notify}
+                    onChange={(e) => setRequestForm({...requestForm, notify: e.target.checked})}
+                  />
+                }
+                label="Notify me when this integration becomes available"
+                sx={{ '& .MuiFormControlLabel-label': { fontSize: '14px' } }}
+              />
+            </Box>
+          </DialogContent>
+          <DialogActions>
+            <Button 
+              onClick={handleRequestClose}
+              sx={{ 
+                textTransform: 'none',
+                fontSize: '14px',
+                fontWeight: 500
+              }}
+            >
+              Cancel
+            </Button>
+            <Button 
+              variant="contained" 
+              onClick={handleRequestSubmit}
+              disabled={!requestForm.providerName.trim()}
+              sx={{ 
+                bgcolor: '#64b4c1',
+                color:'white',
+                textTransform: 'none',
+                fontSize: '14px',
+                fontWeight: 500,
+                '&:hover': {
+                  bgcolor: '#509a7c',
+                }
+              }}
+            >
+              Submit Request
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Firebase (PN) Connect Dialog */}
+        <Dialog open={firebaseDialogOpen} onClose={handleFirebaseDialogClose} maxWidth="sm" fullWidth>
+          <DialogTitle sx={{ fontSize: '16px', fontWeight: 600, color: '#333' }}>
+            Connect to Firebase for PN
+          </DialogTitle>
+          <DialogContent>
+            <Typography variant="body2" color="#666" paragraph sx={{ fontSize: '14px' }}>
+              Upload your Firebase <b>service account JSON</b> (Admin SDK private key). It will be stored securely and used to send push notifications.
+            </Typography>
+            <Box sx={{ mt: 2 }}>
+              <TextField
+                fullWidth
+                label="Configuration Name"
+                value={firebaseConfigName}
+                onChange={(e) => setFirebaseConfigName(e.target.value)}
+                placeholder="e.g., Firebase - Production"
+                helperText="A unique name to identify this connection."
+                sx={{ mb: 2 }}
+                InputProps={{ sx: { fontSize: '14px' } }}
+                InputLabelProps={{ sx: { fontSize: '14px' } }}
+                FormHelperTextProps={{ sx: { fontSize: '12px' } }}
+              />
+              <input
+                ref={firebaseFileInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleFirebaseFileChange}
+                style={{ display: 'none' }}
+              />
+              <Button
+                variant="outlined"
+                onClick={() => firebaseFileInputRef.current?.click()}
+                disabled={firebaseUploading}
+                sx={{ textTransform: 'none', mb: 1 }}
+              >
+                {firebaseFile ? `Selected: ${firebaseFile.name}` : 'Choose service account JSON'}
+              </Button>
+              {firebaseError && (
+                <Alert severity="error" sx={{ mt: 2 }}>
+                  {firebaseError}
+                </Alert>
+              )}
+            </Box>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 3 }}>
+            <Button onClick={handleFirebaseDialogClose} sx={{ textTransform: 'none', fontSize: '14px' }}>
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              onClick={handleFirebaseUploadAndConnect}
+              disabled={!firebaseFile || firebaseUploading}
+              sx={{
+                bgcolor: '#64b4c1',
+                color: 'white',
+                textTransform: 'none',
+                fontSize: '14px',
+                fontWeight: 500,
+                '&:hover': { bgcolor: '#509a7c' },
+              }}
+            >
+              {firebaseUploading ? 'Uploading…' : 'Upload & Connect'}
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Connect Provider Dialog - Regular Channels */}
+        {activeChannel !== 'Advertising' && activeChannel !== 'Data' && activeChannel !== 'PN' && selectedProvider && (
+          <Dialog open={connectDialogOpen} onClose={handleConnectClose} maxWidth="sm" fullWidth>
+            <DialogTitle sx={{ fontSize: '16px', fontWeight: 600, color: '#333' }}>
+              Connect to {selectedProvider.name} for {activeChannel}
+            </DialogTitle>
+            <DialogContent>
+              <Typography variant="body2" color="#666" paragraph sx={{ fontSize: '14px' }}>
+                {activeChannel === 'SMS' 
+                  ? `Enter your ${selectedProvider.name} API credentials. You can find these in your ${selectedProvider.name} developer dashboard.`
+                  : `Configure your ${selectedProvider.name} integration for ${activeChannel}.`}
+              </Typography>
+              
+              <Box sx={{ mt: 2 }}>
+                <TextField
+                  fullWidth
+                  label="Configuration Name"
+                  value={connectionForm.configName}
+                  onChange={(e) => setConnectionForm({...connectionForm, configName: e.target.value})}
+                  placeholder="e.g., Karix - Transactional US"
+                  helperText="A unique name to help you identify this connection later."
+                  sx={{ mb: 2 }}
+                  InputProps={{
+                    sx: { fontSize: '14px' }
+                  }}
+                  InputLabelProps={{
+                    sx: { fontSize: '14px' }
+                  }}
+                  FormHelperTextProps={{
+                    sx: { fontSize: '12px' }
+                  }}
+                />
+                <TextField
+                  fullWidth
+                  label="Account ID"
+                  value={connectionForm.accountId}
+                  onChange={(e) => setConnectionForm({...connectionForm, accountId: e.target.value})}
+                  placeholder="Enter your Account ID"
+                  helperText="Find this in your Dashboard under API Settings."
+                  sx={{ mb: 2 }}
+                  InputProps={{
+                    sx: { fontSize: '14px' }
+                  }}
+                  InputLabelProps={{
+                    sx: { fontSize: '14px' }
+                  }}
+                  FormHelperTextProps={{
+                    sx: { fontSize: '12px' }
+                  }}
+                />
+                <TextField
+                  fullWidth
+                  label="Auth Token"
+                  type="password"
+                  value={connectionForm.authToken}
+                  onChange={(e) => setConnectionForm({...connectionForm, authToken: e.target.value})}
+                  placeholder="Enter your Auth Token"
+                  helperText="Your secret token. Keep this secure."
+                  sx={{ mb: 2 }}
+                  InputProps={{
+                    sx: { fontSize: '14px' }
+                  }}
+                  InputLabelProps={{
+                    sx: { fontSize: '14px' }
+                  }}
+                  FormHelperTextProps={{
+                    sx: { fontSize: '12px' }
+                  }}
+                />
+                {activeChannel === 'SMS' && (
+                  <TextField
+                    fullWidth
+                    label="Default Sender ID"
+                    value={connectionForm.senderId}
+                    onChange={(e) => setConnectionForm({...connectionForm, senderId: e.target.value})}
+                    placeholder="e.g., MYBRAND"
+                    helperText="The default sender name or number for your SMS campaigns."
+                    sx={{ mb: 2 }}
+                    InputProps={{
+                      sx: { fontSize: '14px' }
+                    }}
+                    InputLabelProps={{
+                      sx: { fontSize: '14px' }
+                    }}
+                    FormHelperTextProps={{
+                      sx: { fontSize: '12px' }
+                    }}
+                  />
+                )}
+                
+                <Alert severity="info" sx={{ mt: 2, fontSize: '14px' }}>
+                  Make sure you have the necessary permissions and API access enabled in your {selectedProvider.name} account.
+                </Alert>
+              </Box>
+            </DialogContent>
+            <DialogActions sx={{ justifyContent: 'space-between', px: 3, pb: 3 }}>
+              <Button 
+                variant="outlined" 
+                onClick={handleTestConnection}
+                disabled={!connectionForm.accountId || !connectionForm.authToken}
+                sx={{ 
+                  textTransform: 'none',
+                  fontSize: '14px',
+                  fontWeight: 500
+                }}
+              >
+                Test Connection
+              </Button>
+              <Box>
+                <Button 
+                  onClick={handleConnectClose} 
+                  sx={{ 
+                    mr: 1,
+                    textTransform: 'none',
+                    fontSize: '14px',
+                    fontWeight: 500
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  variant="contained" 
+                  onClick={handleConnectionSubmit}
+                  disabled={!connectionForm.configName || !connectionForm.accountId || !connectionForm.authToken}
+                  sx={{ 
+                    bgcolor: '#64b4c1',
+                    color:'white',
+                    textTransform: 'none',
+                    fontSize: '14px',
+                    fontWeight: 500,
+                    '&:hover': {
+                      bgcolor: '#509a7c',
+                    }
+                  }}
+                >
+                  Save & Connect
+                </Button>
+              </Box>
+            </DialogActions>
+          </Dialog>
+        )}
+
+        {/* Connect Provider Dialog - Facebook Ads (Meta OAuth) */}
+        {activeChannel === 'Advertising' && selectedProvider && selectedProvider.name === 'Facebook Ads' && (
+          <Dialog open={connectDialogOpen} onClose={handleConnectClose} maxWidth="sm" fullWidth>
+            <DialogTitle sx={{ fontSize: '16px', fontWeight: 600, color: '#333', pb: 1 }}>
+              Connect to Meta (Facebook Ads)
+            </DialogTitle>
+            <DialogContent>
+              <MetaConnect
+                onConnectionChange={(connected) => {
+                  if (connected) {
+                    handleConnectClose();
+                  }
+                }}
+              />
+            </DialogContent>
+            <DialogActions sx={{ px: 3, pb: 3 }}>
+              <Button
+                onClick={handleConnectClose}
+                sx={{
+                  textTransform: 'none',
+                  fontSize: '14px',
+                  fontWeight: 500
+                }}
+              >
+                Cancel
+              </Button>
+            </DialogActions>
+          </Dialog>
+        )}
+
+        {/* Connect Provider Dialog - Google Ads (OAuth) */}
+        {activeChannel === 'Advertising' && selectedProvider && selectedProvider.name === 'Google Ads' && (
+          <Dialog open={connectDialogOpen} onClose={handleConnectClose} maxWidth="sm" fullWidth>
+            <DialogTitle sx={{ fontSize: '16px', fontWeight: 600, color: '#333', pb: 1 }}>
+              Connect to Google Ads
+            </DialogTitle>
+            <DialogContent>
+              <GoogleAdsConnect />
+            </DialogContent>
+            <DialogActions sx={{ px: 3, pb: 3 }}>
+              <Button
+                onClick={handleConnectClose}
+                sx={{
+                  textTransform: 'none',
+                  fontSize: '14px',
+                  fontWeight: 500
+                }}
+              >
+                Cancel
+              </Button>
+            </DialogActions>
+          </Dialog>
+        )}
+
+        {/* Connect Provider Dialog - Advertising Channel (3-step wizard; not Meta OAuth or Google Ads OAuth) */}
+        {activeChannel === 'Advertising' &&
+          selectedProvider &&
+          selectedProvider.name !== 'Facebook Ads' &&
+          selectedProvider.name !== 'Google Ads' && (
+          <Dialog open={connectDialogOpen} onClose={handleConnectClose} maxWidth="md" fullWidth>
+            <DialogTitle sx={{ fontSize: '16px', fontWeight: 600, color: '#333', pb: 1 }}>
+              Connect to {selectedProvider.name}
+            </DialogTitle>
+            
+            {/* Stepper */}
+            <Box sx={{ px: 3, pt: 1 }}>
+              <Stepper activeStep={activeAdStep} sx={{ mb: 4 }}>
+                {adSteps.map((label) => (
+                  <Step key={label}>
+                    <StepLabel sx={{ 
+                      '& .MuiStepLabel-label': { 
+                        fontSize: '14px',
+                        fontWeight: activeAdStep === adSteps.indexOf(label) ? 600 : 400
+                      }
+                    }}>
+                      {label}
+                    </StepLabel>
+                  </Step>
+                ))}
+              </Stepper>
+            </Box>
+            
+            <DialogContent>
+              {activeAdStep === 0 && (
+                // Step 1: Connect
+                <Box>
+                  <Typography variant="body1" sx={{ fontSize: '15px', fontWeight: 500, mb: 2, color: '#333' }}>
+                    We'll need access to manage your audiences and track conversions
+                  </Typography>
+                  
+                  <List>
+                    <ListItem sx={{ px: 0, py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36 }}>
+                        <Checkbox 
+                          checked={adConnectForm.createAudiences}
+                          onChange={() => handleAdConnectToggle('createAudiences')}
+                          sx={{ color: '#64b4c1', '&.Mui-checked': { color: '#64b4c1' } }}
+                        />
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="Create and manage Customer Match audiences" 
+                        primaryTypographyProps={{ fontSize: '14px' }}
+                      />
+                    </ListItem>
+                    
+                    <ListItem sx={{ px: 0, py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36 }}>
+                        <Checkbox 
+                          checked={adConnectForm.importConversions}
+                          onChange={() => handleAdConnectToggle('importConversions')}
+                          sx={{ color: '#64b4c1', '&.Mui-checked': { color: '#64b4c1' } }}
+                        />
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="Import offline conversions via Google Ads API" 
+                        primaryTypographyProps={{ fontSize: '14px' }}
+                      />
+                    </ListItem>
+                    
+                    <ListItem sx={{ px: 0, py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36 }}>
+                        <Checkbox 
+                          checked={adConnectForm.readCampaignInfo}
+                          onChange={() => handleAdConnectToggle('readCampaignInfo')}
+                          sx={{ color: '#64b4c1', '&.Mui-checked': { color: '#64b4c1' } }}
+                        />
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="Read ad account and campaign information" 
+                        primaryTypographyProps={{ fontSize: '14px' }}
+                      />
+                    </ListItem>
+                  </List>
+                  
+                  <Box sx={{ mt: 4, p: 3, bgcolor: '#f5f9ff', borderRadius: '8px', border: '1px solid #e0e8ff' }}>
+                    <Typography variant="body2" sx={{ fontSize: '14px', mb: 2, color: '#333' }}>
+                      <strong>Continue with Google</strong>
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontSize: '13px', color: '#666' }}>
+                      You'll be redirected to Google to authorize access
+                    </Typography>
+                  </Box>
+                </Box>
+              )}
+              
+              {activeAdStep === 1 && (
+                // Step 2: Resources
+                <Box>
+                  <Typography variant="body1" sx={{ fontSize: '15px', fontWeight: 500, mb: 3, color: '#333' }}>
+                    Select Your Google Ads Resources
+                  </Typography>
+                  
+                  <FormControl fullWidth sx={{ mb: 3 }}>
+                    <Typography sx={{ fontSize: '14px', mb: 1, color: '#333' }}>Ad Account</Typography>
+                    <Select
+                      value={adResourcesForm.adAccount}
+                      onChange={(e) => handleAdResourcesChange('adAccount', e.target.value)}
+                      displayEmpty
+                      sx={{ fontSize: '14px' }}
+                    >
+                      <MenuItem value="" sx={{ fontSize: '14px' }}>Select ad account...</MenuItem>
+                      <MenuItem value="ACC-123456" sx={{ fontSize: '14px' }}>ACC-123456 (Primary Account)</MenuItem>
+                      <MenuItem value="ACC-789012" sx={{ fontSize: '14px' }}>ACC-789012 (Test Account)</MenuItem>
+                      <MenuItem value="ACC-345678" sx={{ fontSize: '14px' }}>ACC-345678 (Enterprise)</MenuItem>
+                    </Select>
+                  </FormControl>
+                  
+                  <FormControl fullWidth sx={{ mb: 3 }}>
+                    <Typography sx={{ fontSize: '14px', mb: 1, color: '#333' }}>Conversion Action</Typography>
+                    <Select
+                      value={adResourcesForm.conversionAction}
+                      onChange={(e) => handleAdResourcesChange('conversionAction', e.target.value)}
+                      displayEmpty
+                      sx={{ fontSize: '14px' }}
+                    >
+                      <MenuItem value="" sx={{ fontSize: '14px' }}>Select conversion action...</MenuItem>
+                      <MenuItem value="purchase" sx={{ fontSize: '14px' }}>Purchase</MenuItem>
+                      <MenuItem value="lead" sx={{ fontSize: '14px' }}>Lead Generation</MenuItem>
+                      <MenuItem value="signup" sx={{ fontSize: '14px' }}>Sign Up</MenuItem>
+                    </Select>
+                  </FormControl>
+                  
+                  <FormControl fullWidth>
+                    <Typography sx={{ fontSize: '14px', mb: 1, color: '#333' }}>Manager Account (MCC) (optional)</Typography>
+                    <Select
+                      value={adResourcesForm.managerAccount}
+                      onChange={(e) => handleAdResourcesChange('managerAccount', e.target.value)}
+                      displayEmpty
+                      sx={{ fontSize: '14px' }}
+                    >
+                      <MenuItem value="" sx={{ fontSize: '14px' }}>Select manager account...</MenuItem>
+                      <MenuItem value="MCC-001" sx={{ fontSize: '14px' }}>MCC-001 (Main Manager)</MenuItem>
+                      <MenuItem value="MCC-002" sx={{ fontSize: '14px' }}>MCC-002 (Agency Account)</MenuItem>
+                    </Select>
+                  </FormControl>
+                </Box>
+              )}
+              
+              {activeAdStep === 2 && (
+                // Step 3: Configure
+                <Box>
+                  <Typography variant="body1" sx={{ fontSize: '15px', fontWeight: 500, mb: 3, color: '#333' }}>
+                    Configure Sync Settings
+                  </Typography>
+                  
+                  <FormControlLabel
+                    control={
+                      <Switch 
+                        checked={adConfigForm.autoSync}
+                        onChange={() => handleAdConfigToggle('autoSync')}
+                      />
+                    }
+                    label="Enable automatic audience sync"
+                    sx={{ mb: 2, '& .MuiFormControlLabel-label': { fontSize: '14px' } }}
+                  />
+                  <Typography variant="body2" sx={{ fontSize: '13px', color: '#666', mb: 3, ml: 4 }}>
+                    Automatically sync Customer Match audiences
+                  </Typography>
+                  
+                  <FormControl fullWidth sx={{ mb: 4, ml: 4 }}>
+                    <Typography sx={{ fontSize: '14px', mb: 1, color: '#333' }}>Sync frequency</Typography>
+                    <Select
+                      value={adConfigForm.syncFrequency}
+                      onChange={(e) => setAdConfigForm({...adConfigForm, syncFrequency: e.target.value})}
+                      sx={{ fontSize: '14px', maxWidth: '200px' }}
+                    >
+                      <MenuItem value="hourly" sx={{ fontSize: '14px' }}>Hourly</MenuItem>
+                      <MenuItem value="daily" sx={{ fontSize: '14px' }}>Daily</MenuItem>
+                      <MenuItem value="weekly" sx={{ fontSize: '14px' }}>Weekly</MenuItem>
+                    </Select>
+                  </FormControl>
+                  
+                  <FormControlLabel
+                    control={
+                      <Switch 
+                        checked={adConfigForm.enableOffline}
+                        onChange={() => handleAdConfigToggle('enableOffline')}
+                      />
+                    }
+                    label="Enable Offline Conversions"
+                    sx={{ mb: 2, '& .MuiFormControlLabel-label': { fontSize: '14px' } }}
+                  />
+                  <Typography variant="body2" sx={{ fontSize: '13px', color: '#666', mb: 2, ml: 4 }}>
+                    Import conversion data via Google Ads API
+                  </Typography>
+                  
+                  <Box sx={{ ml: 4 }}>
+                    <Typography sx={{ fontSize: '14px', mb: 1, color: '#333' }}>Events to track</Typography>
+                    <List>
+                      <ListItem sx={{ px: 0, py: 0.5 }}>
+                        <ListItemIcon sx={{ minWidth: 36 }}>
+                          <Checkbox 
+                            checked={adConfigForm.events.purchase}
+                            onChange={() => handleAdEventToggle('purchase')}
+                            sx={{ color: '#64b4c1', '&.Mui-checked': { color: '#64b4c1' } }}
+                          />
+                        </ListItemIcon>
+                        <ListItemText primary="Purchase" primaryTypographyProps={{ fontSize: '14px' }} />
+                      </ListItem>
+                      
+                      <ListItem sx={{ px: 0, py: 0.5 }}>
+                        <ListItemIcon sx={{ minWidth: 36 }}>
+                          <Checkbox 
+                            checked={adConfigForm.events.lead}
+                            onChange={() => handleAdEventToggle('lead')}
+                            sx={{ color: '#64b4c1', '&.Mui-checked': { color: '#64b4c1' } }}
+                          />
+                        </ListItemIcon>
+                        <ListItemText primary="Lead" primaryTypographyProps={{ fontSize: '14px' }} />
+                      </ListItem>
+                      
+                      <ListItem sx={{ px: 0, py: 0.5 }}>
+                        <ListItemIcon sx={{ minWidth: 36 }}>
+                          <Checkbox 
+                            checked={adConfigForm.events.signup}
+                            onChange={() => handleAdEventToggle('signup')}
+                            sx={{ color: '#64b4c1', '&.Mui-checked': { color: '#64b4c1' } }}
+                          />
+                        </ListItemIcon>
+                        <ListItemText primary="Sign Up" primaryTypographyProps={{ fontSize: '14px' }} />
+                      </ListItem>
+                      
+                      <ListItem sx={{ px: 0, py: 0.5 }}>
+                        <ListItemIcon sx={{ minWidth: 36 }}>
+                          <Checkbox 
+                            checked={adConfigForm.events.pageview}
+                            onChange={() => handleAdEventToggle('pageview')}
+                            sx={{ color: '#64b4c1', '&.Mui-checked': { color: '#64b4c1' } }}
+                          />
+                        </ListItemIcon>
+                        <ListItemText primary="Page View" primaryTypographyProps={{ fontSize: '14px' }} />
+                      </ListItem>
+                    </List>
+                  </Box>
+                </Box>
+              )}
+            </DialogContent>
+            
+            <DialogActions sx={{ justifyContent: 'space-between', px: 3, pb: 3 }}>
+              <Button 
+                onClick={activeAdStep === 0 ? handleConnectClose : handleAdBack}
+                sx={{ 
+                  textTransform: 'none',
+                  fontSize: '14px',
+                  fontWeight: 500
+                }}
+              >
+                {activeAdStep === 0 ? 'Cancel' : '← Back'}
+              </Button>
+              
+              {activeAdStep === 2 ? (
+                <Button 
+                  variant="contained" 
+                  onClick={handleConnectionSubmit}
+                  sx={{ 
+                    bgcolor: '#64b4c1',
+                    color:'white',
+                    textTransform: 'none',
+                    fontSize: '14px',
+                    fontWeight: 500,
+                    '&:hover': {
+                      bgcolor: '#509a7c',
+                    }
+                  }}
+                >
+                  Test & Save
+                </Button>
+              ) : (
+                <Button 
+                  variant="contained" 
+                  onClick={handleAdNext}
+                  disabled={activeAdStep === 1 && !adResourcesForm.adAccount}
+                  sx={{ 
+                    bgcolor: '#64b4c1',
+                    color:'white',
+                    textTransform: 'none',
+                    fontSize: '14px',
+                    fontWeight: 500,
+                    '&:hover': {
+                      bgcolor: '#509a7c',
+                    }
+                  }}
+                >
+                  Next →
+                </Button>
+              )}
+            </DialogActions>
+          </Dialog>
+        )}
+
+        {/* Connect Provider Dialog - Data Channel (3-step wizard) */}
+        {activeChannel === 'Data' && selectedProvider && (
+          <Dialog open={connectDialogOpen} onClose={handleConnectClose} maxWidth="md" fullWidth>
+            <DialogTitle sx={{ fontSize: '16px', fontWeight: 600, color: '#333', pb: 1 }}>
+              Connect to {selectedProvider.name}
+            </DialogTitle>
+            
+            {/* Stepper */}
+            <Box sx={{ px: 3, pt: 1 }}>
+              <Stepper activeStep={activeDataStep} sx={{ mb: 4 }}>
+                {dataSteps.map((label) => (
+                  <Step key={label}>
+                    <StepLabel sx={{ 
+                      '& .MuiStepLabel-label': { 
+                        fontSize: '14px',
+                        fontWeight: activeDataStep === dataSteps.indexOf(label) ? 600 : 400
+                      }
+                    }}>
+                      {label}
+                    </StepLabel>
+                  </Step>
+                ))}
+              </Stepper>
+            </Box>
+            
+            <DialogContent>
+              {activeDataStep === 0 && (
+                // Step 1: Connect
+                <Box>
+                  <Typography variant="body1" sx={{ fontSize: '15px', fontWeight: 500, mb: 3, color: '#333' }}>
+                    Connect your Azure data services for seamless integration
+                  </Typography>
+                  
+                  <Typography sx={{ fontSize: '14px', mb: 2, color: '#333', fontWeight: 500 }}>
+                    Select Azure Service
+                  </Typography>
+                  
+                  <FormControl component="fieldset" sx={{ width: '100%' }}>
+                    <RadioGroup
+                      value={dataConnectForm.selectedService}
+                      onChange={handleDataServiceChange}
+                    >
+                      {azureServices.map((service) => (
+                        <Card 
+                          key={service.value}
+                          sx={{ 
+                            mb: 2,
+                            border: dataConnectForm.selectedService === service.value ? '2px solid #64b4c1' : '1px solid #e0e0e0',
+                            borderRadius: '8px',
+                            transition: 'all 0.2s ease',
+                            '&:hover': {
+                              borderColor: '#64b4c1',
+                              bgcolor: '#f5f9ff'
+                            }
+                          }}
+                        >
+                          <CardContent sx={{ p: 2 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
+                              <Radio 
+                                value={service.value}
+                                sx={{ 
+                                  color: '#64b4c1',
+                                  '&.Mui-checked': { color: '#64b4c1' },
+                                  mt: -0.5
+                                }}
+                              />
+                              <Box sx={{ ml: 1 }}>
+                                <Typography sx={{ fontSize: '14px', fontWeight: 600, color: '#333' }}>
+                                  {service.label}
+                                </Typography>
+                                <Typography sx={{ fontSize: '13px', color: '#666', mt: 0.5 }}>
+                                  {service.description}
+                                </Typography>
+                              </Box>
+                            </Box>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </RadioGroup>
+                  </FormControl>
+                  
+                  <Box sx={{ mt: 4, p: 3, bgcolor: '#f5f9ff', borderRadius: '8px', border: '1px solid #e0e8ff' }}>
+                    <Typography variant="body2" sx={{ fontSize: '14px', mb: 2, color: '#333' }}>
+                      <strong>Sign in with Microsoft</strong>
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontSize: '13px', color: '#666' }}>
+                      You'll be redirected to Microsoft to authorize access
+                    </Typography>
+                  </Box>
+                </Box>
+              )}
+              
+              {activeDataStep === 1 && (
+                // Step 2: Resources
+                <Box>
+                  <Typography variant="body1" sx={{ fontSize: '15px', fontWeight: 500, mb: 3, color: '#333' }}>
+                    Select Your Azure Resources
+                  </Typography>
+                  
+                  <FormControl fullWidth sx={{ mb: 3 }}>
+                    <Typography sx={{ fontSize: '14px', mb: 1, color: '#333' }}>Resource Group</Typography>
+                    <Select
+                      value={dataResourcesForm.resourceGroup}
+                      onChange={(e) => handleDataResourcesChange('resourceGroup', e.target.value)}
+                      displayEmpty
+                      sx={{ fontSize: '14px' }}
+                    >
+                      <MenuItem value="" sx={{ fontSize: '14px' }}>Select resource group...</MenuItem>
+                      <MenuItem value="rg-production" sx={{ fontSize: '14px' }}>rg-production</MenuItem>
+                      <MenuItem value="rg-staging" sx={{ fontSize: '14px' }}>rg-staging</MenuItem>
+                      <MenuItem value="rg-development" sx={{ fontSize: '14px' }}>rg-development</MenuItem>
+                    </Select>
+                  </FormControl>
+                  
+                  <FormControl fullWidth sx={{ mb: 3 }}>
+                    <Typography sx={{ fontSize: '14px', mb: 1, color: '#333' }}>Data Factory</Typography>
+                    <Select
+                      value={dataResourcesForm.dataFactory}
+                      onChange={(e) => handleDataResourcesChange('dataFactory', e.target.value)}
+                      displayEmpty
+                      sx={{ fontSize: '14px' }}
+                    >
+                      <MenuItem value="" sx={{ fontSize: '14px' }}>Select data factory...</MenuItem>
+                      <MenuItem value="adf-production" sx={{ fontSize: '14px' }}>adf-production</MenuItem>
+                      <MenuItem value="adf-staging" sx={{ fontSize: '14px' }}>adf-staging</MenuItem>
+                      <MenuItem value="adf-development" sx={{ fontSize: '14px' }}>adf-development</MenuItem>
+                    </Select>
+                  </FormControl>
+                  
+                  <FormControl fullWidth>
+                    <Typography sx={{ fontSize: '14px', mb: 1, color: '#333' }}>Pipeline</Typography>
+                    <Select
+                      value={dataResourcesForm.pipeline}
+                      onChange={(e) => handleDataResourcesChange('pipeline', e.target.value)}
+                      displayEmpty
+                      sx={{ fontSize: '14px' }}
+                    >
+                      <MenuItem value="" sx={{ fontSize: '14px' }}>Select pipeline...</MenuItem>
+                      <MenuItem value="customer-sync" sx={{ fontSize: '14px' }}>Customer Sync Pipeline</MenuItem>
+                      <MenuItem value="transaction-import" sx={{ fontSize: '14px' }}>Transaction Import</MenuItem>
+                      <MenuItem value="product-catalog" sx={{ fontSize: '14px' }}>Product Catalog Sync</MenuItem>
+                    </Select>
+                  </FormControl>
+                </Box>
+              )}
+              
+              {activeDataStep === 2 && (
+                // Step 3: Configure
+                <Box>
+                  <Typography variant="body1" sx={{ fontSize: '15px', fontWeight: 500, mb: 3, color: '#333' }}>
+                    Configure Data Integration
+                  </Typography>
+                  
+                  <Typography sx={{ fontSize: '14px', mb: 2, color: '#333', fontWeight: 500 }}>
+                    Data Objects
+                  </Typography>
+                  
+                  <Grid container spacing={2} sx={{ mb: 3 }}>
+                    {dataObjects.map((obj) => (
+                      <Grid item xs={12} sm={6} key={obj.id}>
+                        <Card 
+                          sx={{ 
+                            border: dataConfigForm.dataObjects[obj.id] ? '2px solid #64b4c1' : '1px solid #e0e0e0',
+                            borderRadius: '8px',
+                            transition: 'all 0.2s ease',
+                            cursor: 'pointer',
+                            '&:hover': {
+                              borderColor: '#64b4c1',
+                              bgcolor: '#f5f9ff'
+                            }
+                          }}
+                          onClick={() => handleDataObjectToggle(obj.id)}
+                        >
+                          <CardContent sx={{ p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Typography sx={{ fontSize: '14px', color: '#333' }}>
+                              {obj.label}
+                            </Typography>
+                            <Checkbox 
+                              checked={dataConfigForm.dataObjects[obj.id]}
+                              onChange={() => handleDataObjectToggle(obj.id)}
+                              sx={{ 
+                                color: '#64b4c1',
+                                '&.Mui-checked': { color: '#64b4c1' }
+                              }}
+                            />
+                          </CardContent>
+                        </Card>
+                      </Grid>
+                    ))}
+                  </Grid>
+                  
+                  <FormControl fullWidth sx={{ mb: 3 }}>
+                    <Typography sx={{ fontSize: '14px', mb: 1, color: '#333' }}>Sync Direction</Typography>
+                    <Select
+                      value={dataConfigForm.syncDirection}
+                      onChange={(e) => handleDataConfigChange('syncDirection', e.target.value)}
+                      sx={{ fontSize: '14px' }}
+                    >
+                      {syncDirectionOptions.map((option) => (
+                        <MenuItem key={option.value} value={option.value} sx={{ fontSize: '14px' }}>
+                          {option.label}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                  
+                  <FormControl fullWidth sx={{ mb: 3 }}>
+                    <Typography sx={{ fontSize: '14px', mb: 1, color: '#333' }}>Sync Frequency</Typography>
+                    <Select
+                      value={dataConfigForm.syncFrequency}
+                      onChange={(e) => handleDataConfigChange('syncFrequency', e.target.value)}
+                      sx={{ fontSize: '14px' }}
+                    >
+                      {syncFrequencyOptions.map((option) => (
+                        <MenuItem key={option.value} value={option.value} sx={{ fontSize: '14px' }}>
+                          {option.label}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                  
+                  <FormControlLabel
+                    control={
+                      <Switch 
+                        checked={dataConfigForm.enableCDC}
+                        onChange={() => handleDataConfigChange('enableCDC', !dataConfigForm.enableCDC)}
+                      />
+                    }
+                    label="Enable change data capture"
+                    sx={{ mb: 2, '& .MuiFormControlLabel-label': { fontSize: '14px' } }}
+                  />
+                  <Typography variant="body2" sx={{ fontSize: '13px', color: '#666', mb: 2, ml: 4 }}>
+                    Track and sync only changed records
+                  </Typography>
+                </Box>
+              )}
+            </DialogContent>
+            
+            <DialogActions sx={{ justifyContent: 'space-between', px: 3, pb: 3 }}>
+              <Button 
+                onClick={activeDataStep === 0 ? handleConnectClose : handleDataBack}
+                sx={{ 
+                  textTransform: 'none',
+                  fontSize: '14px',
+                  fontWeight: 500
+                }}
+              >
+                {activeDataStep === 0 ? 'Cancel' : '← Back'}
+              </Button>
+              
+              {activeDataStep === 2 ? (
+                <Button 
+                  variant="contained" 
+                  onClick={handleConnectionSubmit}
+                  sx={{ 
+                    bgcolor: '#64b4c1',
+                    color:'white',
+                    textTransform: 'none',
+                    fontSize: '14px',
+                    fontWeight: 500,
+                    '&:hover': {
+                      bgcolor: '#509a7c',
+                    }
+                  }}
+                >
+                  Test & Save
+                </Button>
+              ) : (
+                <Button 
+                  variant="contained" 
+                  onClick={handleDataNext}
+                  disabled={activeDataStep === 1 && (!dataResourcesForm.resourceGroup || !dataResourcesForm.dataFactory)}
+                  sx={{ 
+                    bgcolor: '#64b4c1',
+                    color:'white',
+                    textTransform: 'none',
+                    fontSize: '14px',
+                    fontWeight: 500,
+                    '&:hover': {
+                      bgcolor: '#509a7c',
+                    }
+                  }}
+                >
+                  Next →
+                </Button>
+              )}
+            </DialogActions>
+          </Dialog>
+        )}
+      </Box>
+    </Box>
+  );
+};
+
+export default IntegrationsHub;

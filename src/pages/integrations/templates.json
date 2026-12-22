@@ -1,0 +1,16 @@
+[
+  { "id": 101, "connectionId": 1, "name": "order_confirmation", "status": "Approved", "message": "Hi {{1}}, your order {{2}} has been confirmed and will be delivered by {{3}}." },
+  { "id": 102, "connectionId": 1, "name": "otp_verification", "status": "Approved", "message": "{{1}} is your one-time password. It expires in 10 minutes. Do not share it with anyone." },
+  { "id": 103, "connectionId": 1, "name": "delivery_update", "status": "Approved", "message": "Your order {{1}} is out for delivery today. Track it here: {{2}}" },
+  { "id": 104, "connectionId": 2, "name": "weekend_sale", "status": "Approved", "message": "Weekend sale! Get up to 50% off on all items. Shop now: {{1}}" },
+  { "id": 105, "connectionId": 2, "name": "new_arrivals", "status": "Approved", "message": "New arrivals are here, {{1}}. Be the first to check them out: {{2}}" },
+  { "id": 106, "connectionId": 3, "name": "festive_offer", "status": "Approved", "message": "Celebrate with us! Use code {{1}} for an extra 20% off." },
+  { "id": 107, "connectionId": 4, "name": "payment_received", "status": "Approved", "message": "We have received your payment of {{1}}. Thank you!" },
+  { "id": 108, "connectionId": 4, "name": "account_alert", "status": "Approved", "message": "Alert: a new login to your account was detected from {{1}}." },
+  { "id": 109, "connectionId": 5, "name": "welcome_message", "status": "Approved", "message": "Welcome to {{1}}, {{2}}! Reply HELP anytime to chat with us." },
+  { "id": 110, "connectionId": 5, "name": "appointment_reminder", "status": "Approved", "message": "Reminder: your appointment is on {{1}} at {{2}}. Reply YES to confirm." },
+  { "id": 111, "connectionId": 6, "name": "abandoned_cart", "status": "Approved", "message": "You left something in your cart, {{1}}. Complete your purchase: {{2}}" },
+  { "id": 112, "connectionId": 7, "name": "password_reset", "status": "Approved", "message": "Click the link to reset your password: {{1}}. This link expires in 1 hour." },
+  { "id": 113, "connectionId": 7, "name": "monthly_newsletter", "status": "Approved", "message": "Here is what's new this month at {{1}}." },
+  { "id": 114, "connectionId": 8, "name": "rich_card_promo", "status": "Approved", "message": "Discover our latest collection. Tap to explore offers made for you." }
+]

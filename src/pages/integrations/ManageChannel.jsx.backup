@@ -1,0 +1,1464 @@
+import SolusIcon from '../solusIcons/SolusIcon';
+// ManageChannel.jsx
+import React, { useState,useEffect } from 'react';
+import { 
+  Box, 
+  Typography, 
+  Tabs, 
+  Tab, 
+  Card, 
+  CardContent, 
+  Button, 
+  TextField, 
+  Dialog, 
+  DialogTitle, 
+  DialogContent, 
+  DialogActions, 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableContainer, 
+  TableHead, 
+  TableRow, 
+  Paper,
+  IconButton,
+  Chip,
+  Divider,
+  Alert,
+  InputAdornment,
+  TablePagination,
+  Grid,
+  Tooltip,
+  Stack
+} from '@mui/material';
+import { ArrowBack as ArrowBackIcon } from '../solusIcons';
+import { Add as AddIcon } from '../solusIcons';
+import { Edit as EditIcon } from '../solusIcons';
+import { Delete as DeleteIcon } from '../solusIcons';
+import { CheckCircle as CheckCircleIcon } from '../solusIcons';
+import { Search as SearchIcon } from '../solusIcons';
+import SideNav from '../commonitems/Sidenav.jsx';
+import { useNavigate } from "react-router-dom";
+import { ApiUrl, fetchData } from "../../apiConfig";
+import axios from "axios";
+
+const ALLFILES_SAFE_NAME = (name) =>
+  (name || "firebase_service_account.json")
+    .toString()
+    .trim()
+    .replace(/\s+/g, "_")
+    .replace(/[^a-zA-Z0-9._-]/g, "_");
+
+const PN_CONNECTIONS_STORAGE_KEY = "integrationHub_pn_connections";
+const getStoredPnConnections = () => {
+  try {
+    const raw = localStorage.getItem(PN_CONNECTIONS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+const setStoredPnConnections = (list) => {
+  try {
+    localStorage.setItem(PN_CONNECTIONS_STORAGE_KEY, JSON.stringify(list));
+  } catch (e) {
+    console.warn("Could not save PN connections to localStorage", e);
+  }
+};
+
+// Partner logos for ManageChannel
+const partnerLogos = {
+  'Netcore': '/assets/Partner Logos/Netcore_Logo.png',
+  'Karix': '/assets/Partner Logos/Karix_Logo.png',
+  'ValueFirst': '/assets/Partner Logos/ValueFirst_Logo.png',
+  'Gupshup': '/assets/Partner Logos/Gupshup_Logo.png',
+  'ICS': '/assets/Partner Logos/ICS_Logo.png',
+  'Twilio': null,
+  'MessageBird': null,
+  'SendGrid': null,
+  'Mailgun': null,
+  'Google Business Messages': null
+};
+
+{/* This is a 
+    multi-line 
+    JSX comment 
+*/}
+
+
+// Mock connections data - updated to match your screenshots
+
+{/*
+const mockConnections = {
+  SMS: [
+    { 
+      id: 1, 
+      provider: "Netcore", 
+      configName: "Netcore - Transactional", 
+      status: "connected", 
+      date: "Jan 12, 2026",
+      accountId: "karix_live_abc123def456",
+      lastUpdatedBy: "Alex Johnson",
+      lastSynced: "October 26, 2023 at 02:30 PM",
+      messagesLast30Days: "89,123",
+      lastMessageSent: "October 25, 2023 at 09:15 AM",
+      webhookStatus: "Receiving Data"
+    },
+    { 
+      id: 2, 
+      provider: "Karix", 
+      configName: "Karix - Transactional US", 
+      status: "connected", 
+      date: "Jan 10, 2026",
+      accountId: "ACC-001",
+      lastUpdatedBy: "Sarah Miller",
+      lastSynced: "October 25, 2023 at 11:45 AM",
+      messagesLast30Days: "45,678",
+      lastMessageSent: "October 24, 2023 at 03:30 PM",
+      webhookStatus: "Active"
+    },
+    { 
+      id: 3, 
+      provider: "ValueFirst", 
+      configName: "ValueFirst - Promotional", 
+      status: "pending", 
+      date: "Jan 5, 2026",
+      accountId: "VF-12345",
+      lastUpdatedBy: "John Doe",
+      lastSynced: "October 20, 2023 at 10:15 AM",
+      messagesLast30Days: "12,345",
+      lastMessageSent: "October 19, 2023 at 02:45 PM",
+      webhookStatus: "Inactive"
+    }
+  ],
+  WhatsApp: [
+    { 
+      id: 4, 
+      provider: "Twilio", 
+      configName: "Twilio - Production", 
+      status: "connected", 
+      date: "Jan 8, 2026",
+      accountId: "TW-98765",
+      lastUpdatedBy: "Sarah Miller",
+      lastSynced: "October 27, 2023 at 09:30 AM",
+      messagesLast30Days: "23,456",
+      lastMessageSent: "October 26, 2023 at 04:15 PM",
+      webhookStatus: "Receiving Data"
+    }
+  ],
+  Email: [
+    { 
+      id: 5, 
+      provider: "SendGrid", 
+      configName: "SendGrid - Transactional", 
+      status: "connected", 
+      date: "Jan 3, 2026",
+      accountId: "SG-54321",
+      lastUpdatedBy: "Alex Johnson",
+      lastSynced: "October 28, 2023 at 01:20 PM",
+      messagesLast30Days: "67,890",
+      lastMessageSent: "October 27, 2023 at 11:30 AM",
+      webhookStatus: "Active"
+    }
+  ],
+  RCS: [
+    { 
+      id: 6, 
+      provider: "Google Business Messages", 
+      configName: "Google - RCS Production", 
+      status: "connected", 
+      date: "Dec 28, 2025",
+      accountId: "GBM-123",
+      lastUpdatedBy: "John Doe",
+      lastSynced: "October 29, 2023 at 10:45 AM",
+      messagesLast30Days: "9,876",
+      lastMessageSent: "October 28, 2023 at 05:20 PM",
+      webhookStatus: "Receiving Data"
+    }
+  ]
+};
+*/}
+
+const ManageChannel = ({ provider, channel, onBack, hubConnectionsForPn }) => {
+  const [connections, setConnections] = useState([]); 
+  //const [connections, setConnections] = useState(mockConnections[channel] || []);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [selectedConnection, setSelectedConnection] = useState(null);
+  const [activeEditTab, setActiveEditTab] = useState(0);
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [formSchema, setFormSchema] = useState([]);
+  const [formValues, setFormValues] = useState({});
+  const [formData, setFormData] = useState({});
+  const [connectDialogOpen, setConnectDialogOpen] = useState(false);
+  const [selectedProvider, setSelectedProvider] = useState(null);
+  const navigate = useNavigate();
+  const isFirebaseChannel = channel === "PN" && provider?.name === "Firebase";
+  // Firebase New Configuration dialog state (for PN only)
+  const [firebaseNewConfigOpen, setFirebaseNewConfigOpen] = useState(false);
+  const [firebaseNewConfigName, setFirebaseNewConfigName] = useState("");
+  const [firebaseNewConfigFile, setFirebaseNewConfigFile] = useState(null);
+  const [firebaseNewConfigUploading, setFirebaseNewConfigUploading] = useState(false);
+  const [firebaseNewConfigError, setFirebaseNewConfigError] = useState("");
+  const firebaseFileInputRef = React.useRef(null);
+  // FCM Test dialog state (Firebase/PN only)
+  const [fcmTestDialogOpen, setFcmTestDialogOpen] = useState(false);
+  const [fcmTestConnection, setFcmTestConnection] = useState(null);
+  const [fcmToken, setFcmToken] = useState("");
+  const [fcmTitle, setFcmTitle] = useState("");
+  const [fcmMessage, setFcmMessage] = useState("");
+  const [fcmImage, setFcmImage] = useState("");
+  const [fcmLink, setFcmLink] = useState("");
+  const [fcmSending, setFcmSending] = useState(false);
+  const [fcmResult, setFcmResult] = useState(null);
+
+  const fetchConnections = React.useCallback(async () => {
+    if (!channel || !provider) return;
+    try {
+      const response = await axios.get(
+        `${ApiUrl}fetchAdapterTest/${channel}/${provider.name}`,
+      );
+      const list = Array.isArray(response.data) ? response.data : [];
+      if (isFirebaseChannel && list.length === 0 && hubConnectionsForPn?.length) {
+        setConnections(hubConnectionsForPn);
+      } else {
+        setConnections(list);
+      }
+    } catch (error) {
+      console.error("Failed to fetch connections:", error);
+      if (isFirebaseChannel && hubConnectionsForPn?.length) {
+        setConnections(hubConnectionsForPn);
+      } else {
+        setConnections([]);
+      }
+    }
+  }, [channel, provider, isFirebaseChannel, hubConnectionsForPn]);
+
+  useEffect(() => {
+    fetchConnections();
+  }, [fetchConnections]); 
+
+   const handleClickOpen = async (provider) => {
+    setSelectedProvider(provider);
+    if (isFirebaseChannel) {
+      setFirebaseNewConfigName("Firebase - PN");
+      setFirebaseNewConfigFile(null);
+      setFirebaseNewConfigError("");
+      setFirebaseNewConfigOpen(true);
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(
+        `${ApiUrl}form/${channel}/${provider.name}`
+      );
+      const data = await res.json();
+
+      // Save schema
+      setFormSchema(data.fields || []);
+
+      // Create empty form object dynamically
+      const initialForm = {};
+      (data.fields || []).forEach((field) => {
+        initialForm[field.name] = "";
+      });
+
+      setFormData(initialForm);
+
+      setConnectDialogOpen(true);
+    } catch (error) {
+      console.error("Failed to fetch form schema:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleFirebaseNewConfigClose = () => {
+    setFirebaseNewConfigOpen(false);
+    setFirebaseNewConfigName("");
+    setFirebaseNewConfigFile(null);
+    setFirebaseNewConfigError("");
+    if (firebaseFileInputRef.current) firebaseFileInputRef.current.value = "";
+  };
+
+  const handleFirebaseNewConfigFileChange = (e) => {
+    const file = e.target.files?.[0];
+    setFirebaseNewConfigError("");
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".json")) {
+      setFirebaseNewConfigError("Please upload a .json file (Firebase service account JSON).");
+      e.target.value = null;
+      return;
+    }
+    setFirebaseNewConfigFile(file);
+    e.target.value = null;
+  };
+
+  const handleFirebaseNewConfigSave = async () => {
+    if (!firebaseNewConfigFile) {
+      setFirebaseNewConfigError("Please select a Firebase service account JSON file.");
+      return;
+    }
+    const configName = (firebaseNewConfigName || "Firebase - PN").trim();
+    if (!configName) {
+      setFirebaseNewConfigError("Please enter a configuration name.");
+      return;
+    }
+    setFirebaseNewConfigUploading(true);
+    setFirebaseNewConfigError("");
+    try {
+      const text = await firebaseNewConfigFile.text();
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new Error("Invalid JSON file. Please upload Firebase service account JSON.");
+      }
+      const hasServiceAccountKeys =
+        parsed &&
+        typeof parsed === "object" &&
+        typeof parsed.client_email === "string" &&
+        typeof parsed.private_key === "string" &&
+        typeof parsed.project_id === "string";
+      if (!hasServiceAccountKeys) {
+        throw new Error(
+          "This doesn't look like a Firebase service account JSON. Please upload the Admin SDK private key JSON from Firebase Console."
+        );
+      }
+      const safeName = `${Date.now()}_${ALLFILES_SAFE_NAME(firebaseNewConfigFile.name)}`;
+      const base64 = btoa(unescape(encodeURIComponent(text)));
+      await fetchData("shell", {
+        script: "uploadAPI",
+        file_name: safeName,
+        file_data: base64,
+      });
+      try {
+        await axios.post(
+          `${ApiUrl}saveAdapterTest/PN/Firebase`,
+          { configName, credFileName: safeName }
+        );
+      } catch (saveErr) {
+        console.warn("saveAdapterTest failed (backend may not support PN yet):", saveErr);
+      }
+      const newConnection = {
+        id: Date.now(),
+        provider: "Firebase",
+        channel: "PN",
+        configName,
+        status: "connected",
+        date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+        accountId: safeName,
+        lastUpdatedBy: "You",
+      };
+      const stored = getStoredPnConnections();
+      setStoredPnConnections([...stored, newConnection]);
+      setConnections((prev) => [...prev, newConnection]);
+      handleFirebaseNewConfigClose();
+    } catch (e) {
+      setFirebaseNewConfigError(e?.message || String(e));
+    } finally {
+      setFirebaseNewConfigUploading(false);
+    }
+  };
+
+  // Form state for edit dialog
+  const [editForm, setEditForm] = useState({
+    configName: '',
+    apiKey: '',
+    authToken: '',
+    webhookUrl: '',
+    webhookVerified: false,
+    templates: [
+      { name: 'message_shoppers_stop', id: '123456789', language: 'en-US', channel: 'SMS (DLT)', parameters: 1, status: 'Approved' , message:'Your Shoppers Stop SSL FARIDABAD BATA CHOUK is closing soon. We look forward to serving you at our SSL Pacific Faridabad Visit Now | T&C apply.' ,messageWA:'Message for Template_number 1042843541 '  }
+    ]
+  });
+
+  const handleEditOpen = (connection) => {
+    setSelectedConnection(connection);
+    setEditForm({
+      configName: connection.configName,
+      apiKey: connection.authenticationKey && connection.authenticationKey.trim() !== "" ? connection.authenticationKey : "authKey_101231",
+      authToken: connection.senderId && connection.senderId.trim() !== "" ? connection.senderId : "MYBRAND",
+      webhookUrl: `https://delivery.solus.ai/callback_localtext_delrep_stringbase/devx`,
+      webhookVerified: true,
+      templates: connection.templates || editForm.templates
+    });
+    setEditDialogOpen(true);
+  };
+  
+  const testConnection = async () => {
+    try {
+      const res = await fetch(
+        `${ApiUrl}runAdapterTest/${provider.name}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        }
+      );
+      const data = await res.json();
+      if (data?.status === "success") {
+        alert("Connection test successful!");
+        setConnectDialogOpen(false);
+      } else {
+        alert("Connection test failed!");
+      }
+    } catch (error) {
+      console.error("Submit failed:", error);
+      alert("Failed to save connection");
+    }
+  };
+
+
+const sendMessage = async () => {
+  try {
+    const res = await fetch(
+      `${ApiUrl}callNumber/sms/918837794087`,
+      {
+        headers: {
+          "X-API-KEY": "Baeldung",
+        },
+      }
+    );
+    const data = await res.json();
+    console.log("API Response:", data);
+    alert("Message sent successfully!");
+  } catch (error) {
+    console.error("Error calling API:", error);
+    alert("Failed to send message");
+  }
+};
+
+  const handleEditClose = () => {
+    setEditDialogOpen(false);
+    setSelectedConnection(null);
+    setActiveEditTab(0);
+  };
+
+  const handleDeleteConnection = (id) => {
+    const next = connections.filter((conn) => conn.id !== id);
+    setConnections(next);
+    if (isFirebaseChannel) {
+      const pnList = next.filter((c) => c.channel === "PN" && c.provider === "Firebase");
+      setStoredPnConnections(pnList);
+    }
+  };
+
+  const handleFcmTestOpen = (connection) => {
+    setFcmTestConnection(connection);
+    setFcmToken("");
+    setFcmTitle("");
+    setFcmMessage("");
+    setFcmImage("");
+    setFcmLink("");
+    setFcmResult(null);
+    setFcmTestDialogOpen(true);
+  };
+
+  const handleFcmTestClose = () => {
+    setFcmTestDialogOpen(false);
+    setFcmTestConnection(null);
+    setFcmToken("");
+    setFcmTitle("");
+    setFcmMessage("");
+    setFcmImage("");
+    setFcmLink("");
+    setFcmResult(null);
+  };
+
+  const handleFcmTestSend = async () => {
+    if (!fcmTestConnection?.accountId || !fcmToken.trim() || !fcmTitle.trim()) return;
+    setFcmSending(true);
+    setFcmResult(null);
+    try {
+      const payload = {
+        credFileName: fcmTestConnection.accountId,
+        token: fcmToken.trim(),
+        title: fcmTitle.trim(),
+        message: fcmMessage || "",
+        image: fcmImage || "",
+        link: fcmLink || "",
+        dataOnly: false,
+      };
+      const res = await fetchData("FCM_SEND_TEST", payload);
+      setFcmResult(res);
+    } catch (e) {
+      setFcmResult({ success: false, error: e?.message || String(e) });
+    } finally {
+      setFcmSending(false);
+    }
+  };
+
+  const handleChangePage = (event, newPage) => {
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+
+  const handleSearchChange = (event) => {
+    setSearchQuery(event.target.value);
+  };
+
+  const filteredConnections = connections.filter(conn =>
+    conn.configName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    conn.accountId.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleEditTabChange = (event, newValue) => {
+    setActiveEditTab(newValue);
+  };
+  const handleClose = (provider) => {
+    setConnectDialogOpen(false);
+  };
+  const handleSaveChanges = () => {
+    const updatedConnections = connections.map(conn => 
+      conn.id === selectedConnection.id 
+        ? { 
+            ...conn, 
+            configName: editForm.configName,
+            accountId: editForm.apiKey
+          }
+        : conn
+    );
+    setConnections(updatedConnections);
+    handleEditClose();
+  };
+  
+  const handleSubmit = async () => {
+    try {
+      await fetch(
+        `${ApiUrl}saveAdapterTest/${channel}/${provider.name}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        }
+      );
+      alert("Connection saved successfully!");
+      setConnectDialogOpen(false);
+    } catch (error) {
+      console.error("Submit failed:", error);
+      alert("Failed to save connection");
+    }
+  };
+
+  // Card colors based on provider
+  const getCardColor = (providerName) => {
+    const colors = {
+      'Netcore': '#64b4c1',
+      'Karix': '#509a7c',
+      'ValueFirst': '#9b6d8f',
+      'Gupshup': '#ef8c53',
+      'ICS': '#D5C082',
+      'Twilio': '#64b4c1',
+      'MessageBird': '#509a7c',
+      'SendGrid': '#9b6d8f',
+      'Mailgun': '#ef8c53',
+      'Google Business Messages': '#D5C082',
+      'Firebase': '#ffa726'
+    };
+    return colors[providerName] || '#64b4c1';
+  };
+
+  // Edit dialog tabs
+  const editTabs = ['Configuration', 'Settings', 'Templates', 'Usage'];
+
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        backgroundColor: 'var(--solus-screen-bg, #f5f5f5)',
+        minHeight: '100vh',
+        padding: 3,
+        textAlign: 'left',
+        fontFamily: "'Inter', 'sans-serif'",
+      }}
+    >
+      {/* Side Navigation */}
+      <SideNav />
+
+      {/* Main Content Box */}
+      <Box
+        sx={{
+          flexGrow: 1,
+          backgroundColor: 'white',
+          borderRadius: '10px',
+          padding: 3,
+          marginLeft: 5,
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          textAlign: 'left',
+          fontFamily: "'Inter', 'sans-serif'",
+        }}
+      >
+        {/* Header */}
+        <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            <IconButton 
+              onClick={onBack}
+              sx={{ 
+                mr: 2,
+                color: '#64b4c1',
+                '&:hover': { bgcolor: '#e5f3f6' }
+              }}
+            >
+              <ArrowBackIcon />
+            </IconButton>
+            <Box>
+              <Typography 
+                variant="h5" 
+                sx={{ 
+                  fontWeight: 700, 
+                  color: '#000000',
+                  fontSize: '20px',
+                  mb: 0.5
+                }}
+              >
+                {provider.name} - {channel} Connections
+              </Typography>
+              <Typography 
+                variant="body2" 
+                sx={{ 
+                  color: '#808080',
+                  fontSize: '14px'
+                }}
+              >
+                Manage your {provider.name} configurations for {channel} messaging
+              </Typography>
+            </Box>
+          </Box>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+			onClick={() => handleClickOpen(provider)}
+            sx={{
+              bgcolor: '#64b4c1',
+              color: 'white',
+              textTransform: 'none',
+              borderRadius: '8px',
+              padding: '8px 20px',
+              fontSize: '14px',
+              fontWeight: 500,
+              '&:hover': {
+                bgcolor: '#509a7c',
+              }
+            }}
+          >
+            New Configuration
+          </Button>
+        </Box>
+
+        {/* Search Bar */}
+        <TextField
+          fullWidth
+          placeholder="Search configurations..."
+          value={searchQuery}
+          onChange={handleSearchChange}
+          sx={{ mb: 3 }}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon sx={{ color: '#666' }} />
+              </InputAdornment>
+            ),
+            sx: {
+              borderRadius: '8px',
+              fontSize: '14px',
+              '&::placeholder': {
+                fontSize: '14px'
+              }
+            }
+          }}
+        />
+
+        {/* Connections Table */}
+        <Paper 
+          sx={{ 
+            width: '100%', 
+            overflow: 'hidden',
+            borderRadius: '12px',
+            border: '1px solid #dddddd',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+            flexGrow: 1,
+            display: 'flex',
+            flexDirection: 'column'
+          }}
+        >
+          <TableContainer sx={{ flexGrow: 1 }}>
+            <Table stickyHeader>
+              <TableHead>
+                <TableRow>
+                  <TableCell sx={{ 
+                    bgcolor: '#64b4c1', 
+                    color: 'white',
+                    fontSize: '14px',
+                    fontWeight: 600,
+                    borderRight: '1px solid rgba(255,255,255,0.1)'
+                  }}>
+                    Configuration Name
+                  </TableCell>
+                  <TableCell sx={{ 
+                    bgcolor: '#64b4c1', 
+                    color: 'white',
+                    fontSize: '14px',
+                    fontWeight: 600,
+                    borderRight: '1px solid rgba(255,255,255,0.1)'
+                  }}>
+                    Account ID
+                  </TableCell>
+                  <TableCell sx={{ 
+                    bgcolor: '#64b4c1', 
+                    color: 'white',
+                    fontSize: '14px',
+                    fontWeight: 600,
+                    borderRight: '1px solid rgba(255,255,255,0.1)'
+                  }}>
+                    Status
+                  </TableCell>
+                  <TableCell sx={{ 
+                    bgcolor: '#64b4c1', 
+                    color: 'white',
+                    fontSize: '14px',
+                    fontWeight: 600,
+                    borderRight: '1px solid rgba(255,255,255,0.1)'
+                  }}>
+                    Date Added
+                  </TableCell>
+                  <TableCell sx={{ 
+                    bgcolor: '#64b4c1', 
+                    color: 'white',
+                    fontSize: '14px',
+                    fontWeight: 600
+                  }}>
+                    Actions
+                  </TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {filteredConnections
+                  .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+                  .map((connection) => {
+                    const cardColor = getCardColor(connection.provider);
+                    
+                    return (
+                      <TableRow 
+                        key={connection.id}
+                        hover
+                        sx={{ 
+                          '&:last-child td, &:last-child th': { border: 0 },
+                          '&:hover': { backgroundColor: '#f9f9f9' }
+                        }}
+                      >
+                        <TableCell sx={{ fontSize: '14px', color: '#333' }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                            {partnerLogos[connection.provider] ? (
+                              <Box
+                                component="img"
+                                src={partnerLogos[connection.provider]}
+                                alt={connection.provider}
+                                sx={{
+                                  width: 32,
+                                  height: 32,
+                                  borderRadius: '8px',
+                                  objectFit: 'contain'
+                                }}
+                              />
+                            ) : (
+                              <CheckCircleIcon sx={{ color: cardColor, fontSize: 20 }} />
+                            )}
+                            <Box>
+                              <Typography 
+                                variant="body2" 
+                                sx={{ 
+                                  fontWeight: 500,
+                                  color: '#333',
+                                }}
+                              >
+                                {connection.configName}
+                              </Typography>
+                              <Typography variant="caption" sx={{ color: '#888' }}>
+                                {connection.provider}
+                              </Typography>
+                            </Box>
+                          </Box>
+                        </TableCell>
+                        <TableCell sx={{ fontSize: '14px', color: '#333' }}>
+                          <Typography variant="body2" sx={{ fontWeight: 500, fontFamily: 'monospace' }}>
+                            {connection.accountId}
+                          </Typography>
+                        </TableCell>
+                        <TableCell sx={{ fontSize: '14px', color: '#333' }}>
+                          <Chip 
+                            label={connection.status} 
+                            color={connection.status === 'connected' ? "success" : "warning"}
+                            size="small" 
+                            sx={{
+                              fontSize: '12px',
+                              fontWeight: 500,
+                              borderRadius: '12px',
+                              height: '24px',
+                              bgcolor: connection.status === 'connected' ? '#509a7c15' : '#ff980015',
+                              color: connection.status === 'connected' ? '#509a7c' : '#ff9800',
+                              border: connection.status === 'connected' ? '1px solid #509a7c30' : '1px solid #ff980030'
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ fontSize: '14px', color: '#333' }}>
+                          <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                            {connection.date}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Box sx={{ display: 'flex', gap: 1 }}>
+                            {isFirebaseChannel ? (
+                              <Tooltip title="Send test notification">
+                                <Button
+                                  variant="outlined"
+                                  size="small"
+                                  onClick={() => handleFcmTestOpen(connection)}
+                                  sx={{
+                                    textTransform: 'none',
+                                    fontSize: '12px',
+                                    padding: '4px 12px',
+                                    borderColor: '#64b4c1',
+                                    color: '#64b4c1',
+                                    '&:hover': {
+                                      borderColor: '#509a7c',
+                                      bgcolor: '#64b4c110',
+                                    }
+                                  }}
+                                >
+                                  Test
+                                </Button>
+                              </Tooltip>
+                            ) : (
+                              <Tooltip title="Edit Configuration">
+                                <Button
+                                  variant="outlined"
+                                  size="small"
+                                  startIcon={<EditIcon />}
+                                  onClick={() => navigate(`/channel-settings/${channel}/${connection.id}`)}
+                                  sx={{
+                                    textTransform: 'none',
+                                    fontSize: '12px',
+                                    padding: '4px 12px',
+                                    borderColor: '#64b4c1',
+                                    color: '#64b4c1',
+                                    '&:hover': {
+                                      borderColor: '#509a7c',
+                                      bgcolor: '#64b4c110',
+                                    }
+                                  }}
+                                >
+                                  Edit
+                                </Button>
+                              </Tooltip>
+                            )}
+                            <Tooltip title="Delete Configuration">
+                              <Button
+                                variant="outlined"
+                                size="small"
+                                startIcon={<DeleteIcon />}
+                                onClick={() => handleDeleteConnection(connection.id)}
+                                sx={{
+                                  textTransform: 'none',
+                                  fontSize: '12px',
+                                  padding: '4px 12px',
+                                  borderColor: '#f44336',
+                                  color: '#f44336',
+                                  '&:hover': {
+                                    borderColor: '#d32f2f',
+                                    bgcolor: '#f4433620',
+                                  }
+                                }}
+                              >
+                                Delete
+                              </Button>
+                            </Tooltip>
+                          </Box>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+              </TableBody>
+            </Table>
+          </TableContainer>
+          
+          {/* Pagination */}
+          <TablePagination
+            rowsPerPageOptions={[5, 10, 25]}
+            component="div"
+            count={filteredConnections.length}
+            rowsPerPage={rowsPerPage}
+            page={page}
+            onPageChange={handleChangePage}
+            onRowsPerPageChange={handleChangeRowsPerPage}
+            sx={{
+              fontSize: '14px',
+              '& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows': {
+                fontSize: '14px'
+              }
+            }}
+          />
+        </Paper>
+
+		{/* Firebase (PN) New Configuration Dialog */}
+		<Dialog open={firebaseNewConfigOpen} onClose={handleFirebaseNewConfigClose} maxWidth="sm" fullWidth>
+          <DialogTitle sx={{ fontSize: '16px', fontWeight: 600, color: '#333' }}>
+            New Firebase configuration (PN)
+          </DialogTitle>
+          <DialogContent>
+            <Typography variant="body2" color="#666" paragraph sx={{ fontSize: '14px' }}>
+              Upload your Firebase <b>service account JSON</b> (Admin SDK private key).
+            </Typography>
+            <Box sx={{ mt: 2 }}>
+              <TextField
+                fullWidth
+                label="Configuration Name"
+                value={firebaseNewConfigName}
+                onChange={(e) => setFirebaseNewConfigName(e.target.value)}
+                placeholder="e.g., Firebase - Production"
+                helperText="A unique name to identify this connection."
+                sx={{ mb: 2 }}
+                InputProps={{ sx: { fontSize: '14px' } }}
+                InputLabelProps={{ sx: { fontSize: '14px' } }}
+                FormHelperTextProps={{ sx: { fontSize: '12px' } }}
+              />
+              <input
+                ref={firebaseFileInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleFirebaseNewConfigFileChange}
+                style={{ display: 'none' }}
+              />
+              <Button
+                variant="outlined"
+                onClick={() => firebaseFileInputRef.current?.click()}
+                disabled={firebaseNewConfigUploading}
+                sx={{ textTransform: 'none', mb: 1 }}
+              >
+                {firebaseNewConfigFile ? `Selected: ${firebaseNewConfigFile.name}` : 'Choose service account JSON'}
+              </Button>
+              {firebaseNewConfigError && (
+                <Alert severity="error" sx={{ mt: 2 }}>
+                  {firebaseNewConfigError}
+                </Alert>
+              )}
+            </Box>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 3 }}>
+            <Button onClick={handleFirebaseNewConfigClose} sx={{ textTransform: 'none', fontSize: '14px' }}>
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              onClick={handleFirebaseNewConfigSave}
+              disabled={!firebaseNewConfigFile || firebaseNewConfigUploading}
+              sx={{
+                bgcolor: '#64b4c1',
+                color: 'white',
+                textTransform: 'none',
+                fontSize: '14px',
+                fontWeight: 500,
+                '&:hover': { bgcolor: '#509a7c' },
+              }}
+            >
+              {firebaseNewConfigUploading ? 'Uploading…' : 'Upload & Connect'}
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+		{/* FCM Test Dialog (Firebase/PN only) */}
+		<Dialog open={fcmTestDialogOpen} onClose={handleFcmTestClose} maxWidth="sm" fullWidth>
+          <DialogTitle sx={{ fontSize: '16px', fontWeight: 600, color: '#333' }}>
+            Send test notification {fcmTestConnection ? `– ${fcmTestConnection.configName}` : ''}
+          </DialogTitle>
+          <DialogContent>
+            <Typography variant="body2" sx={{ color: '#6b7280', mb: 2 }}>
+              <b>FCM token</b> and <b>title</b> are required. Message / image / link are optional.
+            </Typography>
+            <Stack spacing={2}>
+              <TextField
+                label="FCM token *"
+                value={fcmToken}
+                onChange={(e) => setFcmToken(e.target.value)}
+                fullWidth
+                multiline
+                minRows={2}
+                disabled={fcmSending}
+                InputProps={{ sx: { fontSize: '14px' } }}
+                InputLabelProps={{ sx: { fontSize: '14px' } }}
+              />
+              <TextField
+                label="Title *"
+                value={fcmTitle}
+                onChange={(e) => setFcmTitle(e.target.value)}
+                fullWidth
+                disabled={fcmSending}
+                InputProps={{ sx: { fontSize: '14px' } }}
+                InputLabelProps={{ sx: { fontSize: '14px' } }}
+              />
+              <TextField
+                label="Message (optional)"
+                value={fcmMessage}
+                onChange={(e) => setFcmMessage(e.target.value)}
+                fullWidth
+                multiline
+                minRows={2}
+                disabled={fcmSending}
+                InputProps={{ sx: { fontSize: '14px' } }}
+                InputLabelProps={{ sx: { fontSize: '14px' } }}
+              />
+              <Divider />
+              <TextField
+                label="Image URL (optional)"
+                value={fcmImage}
+                onChange={(e) => setFcmImage(e.target.value)}
+                fullWidth
+                disabled={fcmSending}
+                InputProps={{ sx: { fontSize: '14px' } }}
+                InputLabelProps={{ sx: { fontSize: '14px' } }}
+              />
+              <TextField
+                label="Link (optional)"
+                value={fcmLink}
+                onChange={(e) => setFcmLink(e.target.value)}
+                fullWidth
+                disabled={fcmSending}
+                InputProps={{ sx: { fontSize: '14px' } }}
+                InputLabelProps={{ sx: { fontSize: '14px' } }}
+              />
+              {fcmResult ? (
+                <Alert severity={fcmResult.success ? 'success' : 'error'}>
+                  {fcmResult.success
+                    ? `Sent successfully${fcmResult.messageId ? ` (messageId: ${fcmResult.messageId})` : ''}.`
+                    : `Failed: ${fcmResult.error || 'Unknown error'}`}
+                </Alert>
+              ) : null}
+            </Stack>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 3 }}>
+            <Button onClick={handleFcmTestClose} sx={{ textTransform: 'none', fontSize: '14px' }}>
+              Close
+            </Button>
+            <Button
+              variant="contained"
+              onClick={handleFcmTestSend}
+              disabled={!fcmToken.trim() || !fcmTitle.trim() || fcmSending}
+              sx={{
+                bgcolor: '#64b4c1',
+                color: 'white',
+                textTransform: 'none',
+                fontSize: '14px',
+                fontWeight: 500,
+                '&:hover': { bgcolor: '#509a7c' },
+              }}
+            >
+              {fcmSending ? 'Sending…' : 'Test'}
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+		{/* New Connection Dialog */}
+		<Dialog
+                      open={connectDialogOpen}
+                      onClose={handleClose}
+                      maxWidth="sm"
+                      fullWidth
+                    >
+                      <DialogTitle>
+                        Connect to {selectedProvider?.name} ({channel})
+                      </DialogTitle>
+
+                      <DialogContent>
+                        {loading ? (
+                          <Typography>Loading form...</Typography>
+                        ) : (
+                          formSchema.map((field) => (
+                            <TextField
+                              key={field.name}
+                              fullWidth
+                              margin="normal"
+                              label={field.label}
+                              type={field.type || "text"}
+                              required={field.required}
+                              placeholder={field.placeholder}
+                              value={formData[field.name] || ""}
+                              onChange={(e) =>
+                                setFormData({
+                                  ...formData,
+                                  [field.name]: e.target.value,
+                                })
+                              }
+                            />
+                          ))
+                        )}
+                      </DialogContent>
+
+                      <DialogActions>
+                        <Button variant="contained" onClick={testConnection}>
+                          Test
+                        </Button>
+                        <Button onClick={handleClose}>Cancel</Button>
+
+                        <Button variant="contained" onClick={handleSubmit}>
+                          Save & Connect
+                        </Button>
+                      </DialogActions>
+                    </Dialog>
+        {/* Edit Configuration Dialog */}
+        <Dialog open={editDialogOpen} onClose={handleEditClose} maxWidth="lg" fullWidth>
+          <DialogTitle sx={{ fontSize: '16px', fontWeight: 600, color: '#333', pb: 1 }}>
+            Edit Configuration: {selectedConnection?.configName}
+          </DialogTitle>
+          
+          {/* Tabs for Configuration */}
+          <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 3 }}>
+            <Tabs 
+              value={activeEditTab} 
+              onChange={handleEditTabChange}
+              sx={{
+                '& .MuiTab-root': {
+                  textTransform: 'none',
+                  fontSize: '14px',
+                  minWidth: 100,
+                  '&.Mui-selected': {
+                    color: '#64b4c1',
+                  }
+                },
+                '& .MuiTabs-indicator': {
+                  backgroundColor: '#64b4c1',
+                }
+              }}
+            >
+              {editTabs.map((tab) => (
+                <Tab key={tab} label={tab} />
+              ))}
+            </Tabs>
+          </Box>
+          
+          <DialogContent sx={{ minHeight: '500px' }}>
+            {activeEditTab === 0 && (
+              // Configuration Tab
+              <Box sx={{ mt: 2 }}>
+                <Typography variant="body2" sx={{ fontSize: '14px', mb: 3, color: '#333', fontWeight: 500 }}>
+                  Update your {selectedConnection?.provider} connection credentials below
+                </Typography>
+                
+                <TextField
+                  fullWidth
+                  label="Configuration Name"
+                  value={editForm.configName}
+                  onChange={(e) => setEditForm({...editForm, configName: e.target.value})}
+                  sx={{ mb: 3 }}
+                  InputProps={{
+                    sx: { fontSize: '14px' }
+                  }}
+                  InputLabelProps={{
+                    sx: { fontSize: '14px' }
+                  }}
+                />
+                
+                <TextField
+                  fullWidth
+                  label="Authentication Key "
+                  value={editForm.apiKey}
+                  onChange={(e) => setEditForm({...editForm, apiKey: e.target.value})}
+                  sx={{ mb: 3 }}
+                  InputProps={{
+                    sx: { fontSize: '14px' }
+                  }}
+                  InputLabelProps={{
+                    sx: { fontSize: '14px' }
+                  }}
+                />
+                
+                <TextField
+                  fullWidth
+                  label="Sender_Id"
+                  type="text"
+                  value={editForm.authToken}
+                  onChange={(e) => setEditForm({...editForm, authToken: e.target.value})}
+                  helperText="Enter a new value to update"
+                  sx={{ mb: 3 }}
+                  InputProps={{
+                    sx: { fontSize: '14px' }
+                  }}
+                  InputLabelProps={{
+                    sx: { fontSize: '14px' }
+                  }}
+                  FormHelperTextProps={{
+                    sx: { fontSize: '12px' }
+                  }}
+                />
+                
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+                  <Button
+                    variant="contained"
+                    onClick={() => alert('Connection test successful!')}
+                    sx={{
+                      bgcolor: '#64b4c1',
+                      color: 'white',
+                      textTransform: 'none',
+                      fontSize: '14px',
+                      '&:hover': {
+                        bgcolor: '#509a7c',
+                      }
+                    }}
+                  >
+                    Test Connection
+                  </Button>
+                </Box>
+              </Box>
+            )}
+            
+            {activeEditTab === 1 && (
+              // Settings Tab
+              <Box sx={{ mt: 2 }}>
+                <Typography variant="body1" sx={{ fontSize: '15px', fontWeight: 500, mb: 2, color: '#333' }}>
+                  Webhook Configuration
+                </Typography>
+                
+                <Typography variant="body2" sx={{ fontSize: '14px', mb: 3, color: '#666' }}>
+                  Configure webhooks to receive real-time delivery reports
+                </Typography>
+                
+                <TextField
+                  fullWidth
+                  label="Webhook URL"
+                  value={editForm.webhookUrl}
+                  onChange={(e) => setEditForm({...editForm, webhookUrl: e.target.value})}
+                  sx={{ mb: 2 }}
+                  InputProps={{
+                    sx: { fontSize: '14px' }
+                  }}
+                  InputLabelProps={{
+                    sx: { fontSize: '14px' }
+                  }}
+                />
+                
+                <Typography variant="caption" sx={{ fontSize: '12px', color: '#666', mb: 3, display: 'block' }}>
+                  Copy this URL and configure it in your {selectedConnection?.provider} dashboard to receive real-time delivery reports.
+                </Typography>
+                
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2, mb: 4 }}>
+                  <Button
+                    variant="outlined"
+                    sx={{
+                      borderColor: editForm.webhookVerified ? '#4caf50' : '#64b4c1',
+                      color: editForm.webhookVerified ? '#4caf50' : '#64b4c1',
+                      textTransform: 'none',
+                      fontSize: '14px',
+                      '&:hover': {
+                        borderColor: editForm.webhookVerified ? '#388e3c' : '#509a7c',
+                      }
+                    }}
+                  >
+                    {editForm.webhookVerified ? '✓ Verified' : 'Verify Webhook'}
+                  </Button>
+                </Box>
+                
+                <Divider sx={{ my: 3 }} />
+                
+                <Typography variant="body1" sx={{ fontSize: '15px', fontWeight: 500, mb: 2, color: '#333' }}>
+                  Advanced Settings
+                </Typography>
+                
+                <Typography variant="body2" sx={{ fontSize: '14px', color: '#666', fontStyle: 'italic' }}>
+                  Provider-specific settings will appear here in the future
+                </Typography>
+              </Box>
+            )}
+
+            {activeEditTab === 2 && (
+              // Templates Tab
+              <Box sx={{ mt: 2 }}>
+
+{editForm.templates.map((template, index) => (
+  <Box  key={index}   sx={{   mt: 2,   p: 2, border: "1px solid #f44336",  borderRadius: "8px",  backgroundColor: "#fff5f5"   }} >
+    <Typography  variant="body2"   sx={{  color: "#d32f2f",   fontSize: "14px",  fontWeight: 500,  whiteSpace: "pre-wrap"  }}  >
+	{channel === "Whatsapp" ? template.messageWA : template.message}
+    </Typography>
+  </Box>
+))}
+
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                  <Typography variant="body1" sx={{ fontSize: '15px', fontWeight: 500, color: '#333' }}>
+                    Synced Message Templates
+                  </Typography>
+                  <Typography variant="caption" sx={{ fontSize: '12px', color: '#666' }}>
+                    Last synced: {selectedConnection?.lastSynced || "October 26, 2023 at 02:30 PM"}
+                  </Typography>
+                </Box>
+                
+                <TextField
+                  fullWidth
+                  placeholder="Search templates..."
+                  sx={{ mb: 2 }}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon sx={{ color: '#666' }} />
+                      </InputAdornment>
+                    ),
+                    sx: { fontSize: '14px' }
+                  }}
+                />
+                
+                <TableContainer component={Paper} variant="outlined">
+                  <Table>
+                    <TableHead>
+                      <TableRow>
+                        <TableCell sx={{ fontSize: '12px', fontWeight: 600 }}>Template Name</TableCell>
+                        <TableCell sx={{ fontSize: '12px', fontWeight: 600 }}>Template ID</TableCell>
+                        <TableCell sx={{ fontSize: '12px', fontWeight: 600 }}>Language</TableCell>
+                        <TableCell sx={{ fontSize: '12px', fontWeight: 600 }}>Channel</TableCell>
+                        <TableCell sx={{ fontSize: '12px', fontWeight: 600 }}>Parameters</TableCell>
+                        <TableCell sx={{ fontSize: '12px', fontWeight: 600 }}>Status</TableCell>
+                        <TableCell sx={{ fontSize: '12px', fontWeight: 600 }}>Actions</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {editForm.templates.map((template) => (
+                        <TableRow key={template.id}>
+                          <TableCell sx={{ fontSize: '12px' }}>{template.name}</TableCell>
+                          <TableCell sx={{ fontSize: '12px' }}>{template.id}</TableCell>
+                          <TableCell sx={{ fontSize: '12px' }}>{template.language}</TableCell>
+                          <TableCell sx={{ fontSize: '12px' }}>{template.channel}</TableCell>
+                          <TableCell sx={{ fontSize: '12px' }}>{template.parameters}</TableCell>
+                          <TableCell sx={{ fontSize: '12px' }}>
+                            <Chip 
+                              label={template.status} 
+                              size="small" 
+                              color={template.status === 'Approved' ? "success" : "warning"}
+                              sx={{ fontSize: '10px', height: '20px' }}
+                            />
+                          </TableCell>
+                          <TableCell sx={{ fontSize: '12px' }}><SolusIcon name="lock" fontSize="inherit" /></TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              </Box>
+            )}
+			
+            {activeEditTab === 3 && (
+              // Usage Tab
+              <Box sx={{ mt: 2 }}>
+                <Typography variant="body1" sx={{ fontSize: '15px', fontWeight: 500, mb: 3, color: '#333' }}>
+                  Usage Statistics
+                </Typography>
+                
+                <Grid container spacing={3}>
+                  <Grid item xs={12} md={4}>
+                    <Card sx={{ textAlign: 'center', p: 3, border: '1px solid #e0e0e0' }}>
+                      <Typography variant="h6" sx={{ fontSize: '24px', fontWeight: 600, color: '#64b4c1', mb: 1 }}>
+                        {selectedConnection?.messagesLast30Days || "89,123"}
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontSize: '14px', color: '#666' }}>
+                        Messages (Last 30 Days)
+                      </Typography>
+                    </Card>
+                  </Grid>
+                  
+                  <Grid item xs={12} md={4}>
+                    <Card sx={{ textAlign: 'center', p: 3, border: '1px solid #e0e0e0' }}>
+                      <Typography variant="h6" sx={{ fontSize: '20px', fontWeight: 600, color: '#509a7c', mb: 1 }}>
+                        {selectedConnection?.lastMessageSent?.split(' at ')[0] || "October 25, 2023"}
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontSize: '14px', color: '#666', mb: 1 }}>
+                        at {selectedConnection?.lastMessageSent?.split(' at ')[1] || "09:15 AM"}
+                      </Typography>
+                      <Typography variant="caption" sx={{ fontSize: '12px', color: '#999' }}>
+                        Last Message Sent
+                      </Typography>
+                    </Card>
+                  </Grid>
+                  
+                  <Grid item xs={12} md={4}>
+                    <Card sx={{ textAlign: 'center', p: 3, border: '1px solid #e0e0e0' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 1 }}>
+                        <Box sx={{ 
+                          width: 12, 
+                          height: 12, 
+                          borderRadius: '50%', 
+                          bgcolor: selectedConnection?.webhookStatus === 'Receiving Data' ? '#f44336' : 
+                                  selectedConnection?.webhookStatus === 'Active' ? '#4caf50' : '#ff9800',
+                          mr: 1 
+                        }} />
+                        <Typography variant="body2" sx={{ fontSize: '14px', color: '#333' }}>
+                          {selectedConnection?.webhookStatus || "Receiving Data"}
+                        </Typography>
+                      </Box>
+                      <Typography variant="caption" sx={{ fontSize: '12px', color: '#999' }}>
+                        Webhook Status
+                      </Typography>
+                    </Card>
+                  </Grid>
+                </Grid>
+              </Box>
+            )}
+          </DialogContent>
+          
+          <DialogActions sx={{ justifyContent: 'space-between', px: 3, pb: 3 }}>
+            <Button 
+              onClick={handleEditClose}
+              sx={{ 
+                textTransform: 'none',
+                fontSize: '14px',
+                fontWeight: 500
+              }}
+            >
+              Cancel
+            </Button>
+
+			<Button 
+              variant="contained" 
+              onClick={sendMessage}
+              sx={{ 
+                bgcolor: '#64b4c1',
+                color:'white',
+                textTransform: 'none',
+                fontSize: '14px',
+                fontWeight: 500,
+                '&:hover': {
+                  bgcolor: '#509a7c',
+                }
+              }}
+            >
+              Send Message
+            </Button>
+
+            <Button 
+              variant="contained" 
+              onClick={handleSaveChanges}
+              sx={{ 
+                bgcolor: '#64b4c1',
+                color:'white',
+                textTransform: 'none',
+                fontSize: '14px',
+                fontWeight: 500,
+                '&:hover': {
+                  bgcolor: '#509a7c',
+                }
+              }}
+            >
+              Save Changes
+            </Button>
+          </DialogActions>
+        </Dialog>
+      </Box>
+    </Box>
+  );
+};
+
+export default ManageChannel;
