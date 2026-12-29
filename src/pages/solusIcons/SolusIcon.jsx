@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types -- Adapter forwards the existing public icon APIs to MUI SvgIcon. */
 /* eslint-disable react-refresh/only-export-components -- Icon factories and compatibility components share this adapter. */
 /* eslint no-unused-vars: ["error", { "varsIgnorePattern": "^_", "argsIgnorePattern": "^_" }] */
-import { forwardRef } from 'react';
+import React, { forwardRef } from 'react';
 import SvgIcon from '@mui/material/SvgIcon';
 import artwork from './artwork';
 

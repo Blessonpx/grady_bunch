@@ -1,4 +1,5 @@
 /* eslint-disable react/prop-types -- Legacy values may be strings or existing React nodes. */
+import React from 'react';
 import SolusIcon from './SolusIcon';
 import glyphs from './glyphs';
 import artwork from './artwork';

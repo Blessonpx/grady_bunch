@@ -1,5 +1,6 @@
 /* eslint-disable react/prop-types -- These slots use the corresponding MUI component prop contracts. */
 /* eslint-disable react-refresh/only-export-components -- This module exports a theme configuration containing slot components. */
+import React from 'react';
 import SolusIcon, { createSolusIcon } from './SolusIcon';
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
